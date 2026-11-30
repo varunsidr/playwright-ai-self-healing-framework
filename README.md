@@ -1,5 +1,7 @@
 # Playwright AI Self-Healing Framework
 
+Latest local implementation: [18 November staging readiness](docs/staging-readiness-implementation-2026-11-18.md). It distinguishes tested tooling from unavailable staging and the earlier browser-environment blockers.
+
 A code-first Playwright TypeScript framework demonstrated across UI and API testing.
 The zeouf fashion storefront is the primary demonstration for its agent-assisted planning, test generation, and repair workflow. Expand Testing, TodoMVC, and API examples show broader scenarios the storefront does not cover.
 
@@ -137,7 +139,7 @@ The default `npm test` includes every project, including ecommerce. `npm run tes
 
 Set `ECOMMERCE_BASE_URL` to target another instance. For local development, start the ecommerce app separately and set `$env:ECOMMERCE_BASE_URL = 'http://localhost:3000'` in PowerShell before running read-only tests. Ecommerce tests use their own fixture and Playwright project; the existing Expand Testing and API projects retain their own targets and fixtures.
 
-Write-capable Zeouf tests stay skipped until `ECOMMERCE_STAGING_CONFIRMED=true` and `ECOMMERCE_BASE_URL` names a separate HTTPS deployment, not the public storefront. The flag is an operator assertion that the deployment uses its **own Supabase project**, disposable data, and verified cleanup; the framework cannot infer database isolation from a URL. The perfume journey also requires an already confirmed disposable user supplied through `ECOMMERCE_TEST_USER_EMAIL` and `ECOMMERCE_TEST_USER_PASSWORD`. It does not register an account or prove email delivery. In GitHub Actions, set the URL and confirmation as repository variables and credentials as secrets. CI runs read-only smoke, browser fixtures and navigation checks until confirmation is set; its full-suite preflight fails if the URL or credentials are absent.
+Write-capable Zeouf tests require explicit staging confirmation, a separate HTTPS deployment/database, disposable identities, reviewed readiness evidence and a fresh matching preflight report. Follow the [staging-readiness guide](docs/ecommerce-staging-readiness.md) before enabling them. The framework validates non-production deployment identity and health; actual database binding, delivery and cleanup still need operator verification and real service evidence. A flag alone cannot enable browser writes. CI passes only the existing customer credentials to browser tests; the broader hosted signup/ownership/checkout acceptance campaign remains P2 work.
 
 Run only the ecommerce categories:
 
@@ -215,7 +217,7 @@ The [real-agent validation report](docs/ecommerce-real-agent-validation-2026-11-
 
 The [expanded real-model evaluation](docs/ecommerce-expanded-agent-evaluation.md) adds forty controlled faults across five flows and explicit acceptance thresholds. It independently verifies proposals and rejects unsafe changes; passing qualifies only for a reviewed observation pilot.
 
-The manual [CI observation pilot](docs/ecommerce-ci-observation-pilot.md) diagnoses real pinned-run failures, verifies isolated proposals and publishes reviewable reports without creating branches or PRs. Its `observe:ecommerce` command rebuilds reports and aggregates human-reviewed pilot metrics without model calls.
+The subscription-based [CI observation pilot](docs/ecommerce-ci-observation-pilot.md) freezes real pinned-run failures in GitHub CI, then uses local Codex signed in with ChatGPT to diagnose failures and propose guarded repairs. Fresh local checkouts verify candidates without a model. No API key, automatic publication, merge or deployment is required. Use `observe:ecommerce:local` for the handoff and `observe:ecommerce` to rebuild reports or aggregate human-reviewed metrics.
 
 ### 5) Agent-Friendly Entry Points
 

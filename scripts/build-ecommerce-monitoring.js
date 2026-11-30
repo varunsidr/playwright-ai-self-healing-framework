@@ -13,7 +13,12 @@ function validateManifest(
   catalog,
   manifest,
   fileExists = (file) => fs.existsSync(path.join(root, file)),
+  scope = {},
 ) {
+  const projectName = scope.project || 'ecommerce-chromium';
+  const testRoot = scope.testRoot || 'tests/ecommerce/';
+  if (!/^[a-zA-Z0-9_/-]+\/$/.test(testRoot)) throw new Error('Invalid project test root');
+  const filePattern = new RegExp('^' + testRoot + '[^.].*\\.spec\\.ts$');
   if (manifest.schemaVersion !== 1 || !Array.isArray(manifest.checks)) {
     throw new Error('Unsupported check manifest');
   }
@@ -31,8 +36,8 @@ function validateManifest(
       throw new Error(`Invalid test title selector: ${check.id}`);
     }
     if (
-      check.project !== 'ecommerce-chromium' ||
-      !/^tests\/ecommerce\/[^.].*\.spec\.ts$/.test(check.file) ||
+      check.project !== projectName ||
+      !filePattern.test(check.file) ||
       check.file.includes('..') ||
       !fileExists(check.file)
     ) {

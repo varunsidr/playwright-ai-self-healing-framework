@@ -14,7 +14,6 @@ const {
 } = require('./observation-github');
 const { buildObservation, report, aggregate, markdown } = require('./observation');
 const yaml = require('js-yaml');
-const vm = require('node:vm');
 const root = path.resolve(__dirname, '../..');
 const write = (directory, name, value) =>
   fs.writeFileSync(path.join(directory, name), JSON.stringify(value, null, 2) + '\n');
@@ -374,70 +373,33 @@ test('human review is bound to exact evidence; duplicate runs and edited scores 
   assert.throws(() => aggregate([directory]), /differs from its source evidence/);
 });
 
-test('manual workflow has no publication path, separates secret-free verification, and retains failed evidence', () => {
+test('subscription pilot CI freezes trusted evidence without models, secrets or publication', () => {
   const workflow = yaml.load(
     fs.readFileSync(path.join(root, '.github/workflows/ecommerce-observation.yml'), 'utf8'),
   );
   assert.deepEqual(Object.keys(workflow.on), ['workflow_dispatch']);
   assert.deepEqual(workflow.permissions, { contents: 'read', actions: 'read' });
-  assert.deepEqual(Object.keys(workflow.jobs), ['observe', 'verify', 'report']);
-  assert.equal(JSON.stringify(workflow.jobs.verify).includes('secrets.'), false);
-  assert.equal(JSON.stringify(workflow.jobs.report).includes('secrets.'), false);
+  assert.deepEqual(Object.keys(workflow.jobs), ['evidence']);
   assert.doesNotMatch(
     JSON.stringify(workflow),
-    /publish_verified_pr|REPAIR_GITHUB_TOKEN|git push|repair:ecommerce:publish/,
+    /secrets\.|openai\/codex-action|git push|repair:ecommerce:publish/,
   );
-  for (const job of Object.values(workflow.jobs)) {
-    const checkouts = job.steps.filter((step) => step.uses === 'actions/checkout@v4');
-    assert.ok(checkouts.every((step) => step.with['persist-credentials'] === false));
-    assert.ok(
-      job.steps
-        .filter((step) => step.uses === 'actions/upload-artifact@v4')
-        .every((step) => step.if === 'always()'),
-    );
-  }
-  const agents = workflow.jobs.observe.steps.filter((step) =>
-    step.uses?.startsWith('openai/codex-action@'),
-  );
-  assert.equal(agents.length, 2);
-  for (const agent of agents) {
-    assert.equal(agent.with['safety-strategy'], 'drop-sudo');
-    const args = JSON.parse(agent.with['codex-args']);
-    assert.ok(
-      args.includes('--json') && args.includes('mcp_servers.playwright-test.enabled=false'),
-    );
-  }
-  assert.equal(workflow.jobs.report.if, 'always()');
-  const evaluate = (expression, context) =>
-    vm.runInNewContext(expression.replace(/^\$\{\{\s*/, '').replace(/\s*\}\}$/, ''), context, {
-      timeout: 100,
-    });
-  const propose = workflow.jobs.observe.steps.find(
-    (step) => step.name === 'Propose isolated repair',
-  );
-  for (const role of ['environment', 'review', ''])
-    assert.equal(evaluate(propose.if, { steps: { route: { outputs: { role } } } }), false);
+  const steps = workflow.jobs.evidence.steps;
   assert.equal(
-    evaluate(workflow.jobs.verify.if, {
-      needs: { observe: { result: 'failure', outputs: { has_patch: 'true' } } },
-    }),
+    steps.find((step) => step.uses === 'actions/checkout@v4').with['persist-credentials'],
     false,
   );
-  assert.equal(
-    evaluate(workflow.jobs.verify.if, {
-      needs: { observe: { result: 'success', outputs: { has_patch: 'true' } } },
-    }),
-    true,
+  assert.equal(steps.find((step) => step.uses === 'actions/upload-artifact@v4').if, 'always()');
+  assert.ok(steps.some((step) => step.run?.includes('deployment.js check')));
+  const origin = steps.find((step) => step.id === 'origin');
+  assert.ok(origin.with.script.includes('validateSourceRun'));
+  assert.doesNotThrow(
+    () =>
+      new (Object.getPrototypeOf(async function () {}).constructor)(
+        'github',
+        'context',
+        'core',
+        origin.with.script,
+      ),
   );
-  for (const job of Object.values(workflow.jobs))
-    for (const step of job.steps.filter((step) => step.uses === 'actions/github-script@v7'))
-      assert.doesNotThrow(
-        () =>
-          new (Object.getPrototypeOf(async function () {}).constructor)(
-            'github',
-            'context',
-            'core',
-            step.with.script,
-          ),
-      );
 });

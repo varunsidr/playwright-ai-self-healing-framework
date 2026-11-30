@@ -141,7 +141,9 @@ function buildObservation(directory) {
   );
   return {
     schemaVersion: 1,
-    mode: 'manual-observation',
+    mode: execution.mode === 'local-chatgpt' ? 'local-chatgpt-observation' : 'manual-observation',
+    executionLocation: execution.mode === 'local-chatgpt' ? 'local' : 'github-actions',
+    authentication: execution.mode === 'local-chatgpt' ? 'chatgpt' : 'api-key',
     generatedAt: new Date().toISOString(),
     status,
     sourceRun,
@@ -214,7 +216,7 @@ function markdown(record) {
     Math.max(3, ...[...diff.matchAll(/`+/g)].map((match) => match[0].length + 1)),
   );
   return [
-    '# Zeouf CI observation',
+    '# Zeouf observation',
     '',
     `Status: **${escape(record.status)}**. Original failure outcomes remain unchanged.`,
     '',
@@ -229,7 +231,11 @@ function markdown(record) {
     `| Input / cached input / output tokens | ${usage ? [usage.input_tokens, usage.cached_input_tokens ?? 0, usage.output_tokens].join(' / ') + (record.measurements.usageComplete ? '' : ' (partial; completeness not established)') : 'Unavailable (not zero)'} |`,
     '| Diagnosis accuracy | Unscored; requires human review |',
     '',
-    'No branch, PR, merge or deployment is created by this workflow.',
+    record.executionLocation === 'local'
+      ? 'Diagnosis uses the local ChatGPT login. Model-free verification runs in fresh local checkouts, not on a separate CI runner.'
+      : 'Agent execution and independent verification ran in GitHub Actions.',
+    '',
+    'No branch, PR, merge or deployment is created by this observation.',
     '',
     '## Diagnosis evidence',
     '',

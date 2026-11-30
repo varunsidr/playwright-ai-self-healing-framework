@@ -1,5 +1,7 @@
 # Project status — 10 November 2026
 
+Latest local implementation: [18 November staging readiness](staging-readiness-implementation-2026-11-18.md). It distinguishes tested tooling from unavailable staging and the earlier browser-environment blockers.
+
 The project is a working Zeouf regression framework with requirement-linked tests, real local Supabase integration, an offline repair benchmark, reporting/history, CI and a local case/run/evidence screen. Full hosted acceptance and the broader tester-workspace product are unfinished. Only the main hosted website is available; staging has not been supplied. See [the improvement report](framework-improvements-2026-11-10.md) for delivered capabilities, commands and exact evidence.
 
 ## Measured coverage

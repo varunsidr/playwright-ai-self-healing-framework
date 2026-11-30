@@ -2,7 +2,7 @@
 
 const fs = require('node:fs');
 const path = require('node:path');
-const { summarizeEvents } = require('../ecommerce-agents/runner');
+const { summarizeEvents } = require('./protocol');
 const { redact } = require('./evidence');
 
 function validateSourceRun(run, repository, defaultBranch, revision) {

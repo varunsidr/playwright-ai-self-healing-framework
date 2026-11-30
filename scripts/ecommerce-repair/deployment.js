@@ -134,6 +134,82 @@ function validatePacket(packet, record, recordBytes, frameworkRevision, websiteR
 function output(key, value) {
   if (process.env.GITHUB_OUTPUT) fs.appendFileSync(process.env.GITHUB_OUTPUT, `${key}=${value}\n`);
 }
+// Never retain response bodies or query values: login redirects can carry credentials.
+async function inspectHealthResponse(response, origin) {
+  const result = {
+    status: response.status,
+    accessible: false,
+    contract: 'HTTP 200 JSON with status=ok and a valid timestamp',
+    reason: 'unexpected-http-status',
+    redirect: null,
+  };
+  if (response.status >= 300 && response.status < 400) {
+    result.reason = 'redirect';
+    try {
+      const location = response.headers.get('location');
+      if (!location) return result;
+      const target = new URL(location, origin);
+      if (['http:', 'https:'].includes(target.protocol))
+        result.redirect = {
+          origin: target.origin,
+          path: ['/login', '/sso', '/api/health', '/'].includes(target.pathname)
+            ? target.pathname
+            : '[redacted]',
+          hasQuery: !!target.search,
+        };
+    } catch {
+      // Missing/malformed redirects remain redirects, never healthy responses.
+    }
+    return result;
+  }
+  if (response.status !== 200) return result;
+  if (!/^application\/json(?:\s*;|$)/i.test(response.headers.get('content-type') || '')) {
+    result.reason = 'unexpected-content-type';
+    return result;
+  }
+  const reader = response.body?.getReader();
+  if (!reader) return { ...result, reason: 'missing-body' };
+  let size = 0;
+  const chunks = [];
+  try {
+    while (true) {
+      const { done, value } = await reader.read();
+      if (done) break;
+      size += value.byteLength;
+      if (size > 8192) {
+        await reader.cancel();
+        return { ...result, reason: 'oversized-body' };
+      }
+      chunks.push(Buffer.from(value));
+    }
+    const body = JSON.parse(Buffer.concat(chunks).toString('utf8'));
+    if (
+      body?.status !== 'ok' ||
+      typeof body.timestamp !== 'string' ||
+      !Number.isFinite(Date.parse(body.timestamp))
+    )
+      return { ...result, reason: 'invalid-health-contract' };
+    return { ...result, accessible: true, reason: 'healthy' };
+  } catch {
+    return { ...result, reason: 'unreadable-health-json' };
+  } finally {
+    reader.releaseLock();
+  }
+}
+
+async function probeHealth(record, request = fetch) {
+  validateRecord(record);
+  try {
+    const response = await request(`${record.url}/api/health`, {
+      redirect: 'manual',
+      signal: AbortSignal.timeout(15000),
+    });
+    return await inspectHealthResponse(response, record.url);
+  } catch {
+    return { status: null, accessible: false, reason: 'transport-error', redirect: null };
+  }
+}
+
 async function main(args = process.argv.slice(2)) {
   const [mode, first, second] = args;
   let record, file;
@@ -142,13 +218,11 @@ async function main(args = process.argv.slice(2)) {
     file = path.resolve(first || 'test-results/website-deployment.json');
     fs.mkdirSync(path.dirname(file), { recursive: true });
     fs.writeFileSync(file, JSON.stringify(record, null, 2) + '\n');
-    const response = await fetch(`${record.url}/api/health`, {
-      signal: AbortSignal.timeout(15000),
-      redirect: 'manual',
-    });
-    if (!response.ok)
+    const health = await probeHealth(record);
+    fs.writeFileSync(file + '.health.json', JSON.stringify(health, null, 2) + '\n');
+    if (!health.accessible)
       throw new Error(
-        `Pinned website deployment is unavailable (${response.status}); check deployment access, without switching URLs`,
+        `Pinned website deployment is unavailable (${health.status}; ${health.reason}); inspect ${path.basename(file)}.health.json`,
       );
   } else if (mode === 'check') {
     file = path.resolve(second);
@@ -165,7 +239,35 @@ async function main(args = process.argv.slice(2)) {
     const report = JSON.parse(fs.readFileSync(path.resolve(first), 'utf8'));
     validateBinding(report.config?.metadata || {}, record, bytes);
     await verifyRecord(record);
-  } else throw new Error('Expected capture <record-file> or check <report-file> <record-file>');
+  } else if (mode === 'diagnose') {
+    record = JSON.parse(fs.readFileSync(path.resolve(first), 'utf8'));
+    validateRecord(record);
+    const destination = path.resolve(second);
+    if (fs.existsSync(destination)) throw new Error('Use a new diagnostic evidence file');
+    let identityVerified = false;
+    try {
+      await verifyRecord(record);
+      identityVerified = true;
+    } catch {
+      // The identity record is retained, but failed GitHub lookups never establish trust.
+    }
+    const health = await probeHealth(record);
+    const evidence = {
+      schemaVersion: 1,
+      checkedAt: new Date().toISOString(),
+      deployment: record,
+      identityVerified,
+      health,
+    };
+    fs.mkdirSync(path.dirname(destination), { recursive: true });
+    fs.writeFileSync(destination, JSON.stringify(evidence, null, 2) + '\n', { flag: 'wx' });
+    console.log(`Deployment diagnosis: ${health.reason}; identity verified: ${identityVerified}`);
+    if (!identityVerified || !health.accessible) process.exitCode = 1;
+    return evidence;
+  } else
+    throw new Error(
+      'Expected capture <record-file>, check <report-file> <record-file>, or diagnose <record-file> <new-evidence-file>',
+    );
   output('url', record.url);
   output('website_revision', record.websiteRevision);
   output('deployment_id', record.deploymentId);
@@ -188,5 +290,7 @@ module.exports = {
   verifyRecord,
   validateBinding,
   validatePacket,
+  inspectHealthResponse,
+  probeHealth,
   main,
 };

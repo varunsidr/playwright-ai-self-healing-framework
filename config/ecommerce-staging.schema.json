@@ -1,0 +1,318 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "type": "object",
+  "additionalProperties": false,
+  "properties": {
+    "schemaVersion": {
+      "const": 1
+    },
+    "projectId": {
+      "const": "zeouf"
+    },
+    "deployment": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "origin": {
+          "type": ["string", "null"],
+          "minLength": 1,
+          "maxLength": 300
+        },
+        "websiteRevision": {
+          "type": ["string", "null"],
+          "pattern": "^[a-f0-9]{40}$"
+        },
+        "deploymentId": {
+          "type": ["integer", "null"],
+          "minimum": 1
+        },
+        "environment": {
+          "enum": ["Preview", "Staging"]
+        }
+      },
+      "required": ["origin", "websiteRevision", "deploymentId", "environment"]
+    },
+    "database": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "projectRef": {
+          "type": ["string", "null"],
+          "pattern": "^[a-z0-9]{20}$"
+        },
+        "productionProjectRef": {
+          "type": ["string", "null"],
+          "pattern": "^[a-z0-9]{20}$"
+        },
+        "origin": {
+          "type": ["string", "null"],
+          "minLength": 1,
+          "maxLength": 300
+        }
+      },
+      "required": ["projectRef", "productionProjectRef", "origin"]
+    },
+    "identities": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "customer": {
+          "type": "object",
+          "additionalProperties": false,
+          "properties": {
+            "emailEnv": {
+              "type": ["string", "null"],
+              "pattern": "^ECOMMERCE_[A-Z0-9_]+$",
+              "maxLength": 100
+            },
+            "passwordEnv": {
+              "type": ["string", "null"],
+              "pattern": "^ECOMMERCE_[A-Z0-9_]+$",
+              "maxLength": 100
+            }
+          },
+          "required": ["emailEnv", "passwordEnv"]
+        },
+        "otherCustomer": {
+          "type": "object",
+          "additionalProperties": false,
+          "properties": {
+            "emailEnv": {
+              "type": ["string", "null"],
+              "pattern": "^ECOMMERCE_[A-Z0-9_]+$",
+              "maxLength": 100
+            },
+            "passwordEnv": {
+              "type": ["string", "null"],
+              "pattern": "^ECOMMERCE_[A-Z0-9_]+$",
+              "maxLength": 100
+            }
+          },
+          "required": ["emailEnv", "passwordEnv"]
+        },
+        "admin": {
+          "type": "object",
+          "additionalProperties": false,
+          "properties": {
+            "emailEnv": {
+              "type": ["string", "null"],
+              "pattern": "^ECOMMERCE_[A-Z0-9_]+$",
+              "maxLength": 100
+            },
+            "passwordEnv": {
+              "type": ["string", "null"],
+              "pattern": "^ECOMMERCE_[A-Z0-9_]+$",
+              "maxLength": 100
+            }
+          },
+          "required": ["emailEnv", "passwordEnv"]
+        }
+      },
+      "required": ["customer", "otherCustomer", "admin"]
+    },
+    "inbox": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "origin": {
+          "type": ["string", "null"],
+          "minLength": 1,
+          "maxLength": 300
+        },
+        "tokenEnv": {
+          "type": ["string", "null"],
+          "pattern": "^ECOMMERCE_[A-Z0-9_]+$",
+          "maxLength": 100
+        }
+      },
+      "required": ["origin", "tokenEnv"]
+    },
+    "runNamespace": {
+      "type": ["string", "null"],
+      "pattern": "^zeouf-staging-[a-z0-9-]+$",
+      "maxLength": 100
+    },
+    "evidence": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "databaseIsolation": {
+          "anyOf": [
+            {
+              "type": "null"
+            },
+            {
+              "type": "object",
+              "additionalProperties": false,
+              "properties": {
+                "file": {
+                  "type": "string",
+                  "minLength": 1,
+                  "maxLength": 300
+                },
+                "sha256": {
+                  "type": "string",
+                  "pattern": "^[a-f0-9]{64}$"
+                }
+              },
+              "required": ["file", "sha256"]
+            }
+          ]
+        },
+        "migrations": {
+          "anyOf": [
+            {
+              "type": "null"
+            },
+            {
+              "type": "object",
+              "additionalProperties": false,
+              "properties": {
+                "file": {
+                  "type": "string",
+                  "minLength": 1,
+                  "maxLength": 300
+                },
+                "sha256": {
+                  "type": "string",
+                  "pattern": "^[a-f0-9]{64}$"
+                }
+              },
+              "required": ["file", "sha256"]
+            }
+          ]
+        },
+        "permissions": {
+          "anyOf": [
+            {
+              "type": "null"
+            },
+            {
+              "type": "object",
+              "additionalProperties": false,
+              "properties": {
+                "file": {
+                  "type": "string",
+                  "minLength": 1,
+                  "maxLength": 300
+                },
+                "sha256": {
+                  "type": "string",
+                  "pattern": "^[a-f0-9]{64}$"
+                }
+              },
+              "required": ["file", "sha256"]
+            }
+          ]
+        },
+        "inboxDelivery": {
+          "anyOf": [
+            {
+              "type": "null"
+            },
+            {
+              "type": "object",
+              "additionalProperties": false,
+              "properties": {
+                "file": {
+                  "type": "string",
+                  "minLength": 1,
+                  "maxLength": 300
+                },
+                "sha256": {
+                  "type": "string",
+                  "pattern": "^[a-f0-9]{64}$"
+                }
+              },
+              "required": ["file", "sha256"]
+            }
+          ]
+        },
+        "fixtures": {
+          "anyOf": [
+            {
+              "type": "null"
+            },
+            {
+              "type": "object",
+              "additionalProperties": false,
+              "properties": {
+                "file": {
+                  "type": "string",
+                  "minLength": 1,
+                  "maxLength": 300
+                },
+                "sha256": {
+                  "type": "string",
+                  "pattern": "^[a-f0-9]{64}$"
+                }
+              },
+              "required": ["file", "sha256"]
+            }
+          ]
+        },
+        "cleanup": {
+          "anyOf": [
+            {
+              "type": "null"
+            },
+            {
+              "type": "object",
+              "additionalProperties": false,
+              "properties": {
+                "file": {
+                  "type": "string",
+                  "minLength": 1,
+                  "maxLength": 300
+                },
+                "sha256": {
+                  "type": "string",
+                  "pattern": "^[a-f0-9]{64}$"
+                }
+              },
+              "required": ["file", "sha256"]
+            }
+          ]
+        }
+      },
+      "required": [
+        "databaseIsolation",
+        "migrations",
+        "permissions",
+        "inboxDelivery",
+        "fixtures",
+        "cleanup"
+      ]
+    },
+    "attestation": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "confirmed": {
+          "type": "boolean"
+        },
+        "reviewer": {
+          "type": ["string", "null"],
+          "minLength": 1,
+          "maxLength": 300
+        },
+        "reviewedAt": {
+          "type": ["string", "null"],
+          "format": "date-time"
+        }
+      },
+      "required": ["confirmed", "reviewer", "reviewedAt"]
+    }
+  },
+  "required": [
+    "schemaVersion",
+    "projectId",
+    "deployment",
+    "database",
+    "identities",
+    "inbox",
+    "runNamespace",
+    "evidence",
+    "attestation"
+  ]
+}

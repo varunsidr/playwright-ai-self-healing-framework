@@ -41,7 +41,7 @@
     "lint": "eslint . --ext .ts --max-warnings=0",
     "format": "prettier --write .",
     "format:check": "prettier --check \"fixtures/**/*.ts\" \"tests/**/*.ts\" \"tests/**/*.js\" \"utils/**/*.ts\" \"flows/**/*.ts\" \"pages/**/*.ts\" \"scripts/**/*.js\" \"tools/ecommerce-workspace/*\" playwright.config.ts playwright.matrix.config.ts tsconfig.json package.json",
-    "check": "npm run format:check && npm run lint && npm run typecheck && npm run analyze && npm run test:monitoring && npm run test:repair-evaluation && npm run cases:zeouf:mappings && npm run test:mappings && npm run test:repair-loop && npm run test:agents && npm run test:requirements-updates && npm run test:native-runner && npm run test:ci-report && npm run test:history && npm run test:integration-policy && npm run test:workspace",
+    "check": "npm run format:check && npm run lint && npm run typecheck && npm run analyze && npm run test:monitoring && npm run test:repair-evaluation && npm run cases:zeouf:mappings && npm run test:mappings && npm run test:repair-loop && npm run test:agents && npm run test:requirements-updates && npm run test:native-runner && npm run test:ci-report && npm run test:history && npm run test:integration-policy && npm run test:workspace && npm run test:staging-readiness && npm run test:project-config",
     "prepare": "husky install",
     "test:ecommerce:read-only": "node scripts/run-ecommerce-read-only.js",
     "cases:zeouf:mappings": "node scripts/check-ecommerce-mappings.js",
@@ -75,7 +75,12 @@
     "test:ecommerce:linux-matrix": "node scripts/run-ecommerce-linux-matrix.js",
     "rehearse:ecommerce:agents": "node scripts/run-ecommerce-tri-agent-rehearsal.js",
     "evaluate:ecommerce:real-agent": "node scripts/run-ecommerce-real-agent-evaluation.js",
-    "test:agents": "node --test scripts/ecommerce-agents/*.test.js"
+    "test:agents": "node --test scripts/ecommerce-agents/*.test.js",
+    "observe:ecommerce:local": "node scripts/ecommerce-repair/local-observation.js",
+    "staging:ecommerce:readiness": "node scripts/ecommerce-staging-readiness.js",
+    "test:staging-readiness": "node --test scripts/ecommerce-staging-readiness.test.js",
+    "project:inspect": "node scripts/product/project.js",
+    "test:project-config": "node --test scripts/product/project.test.js"
   },
   "keywords": [
     "playwright",
@@ -100,7 +105,8 @@
     "husky": "^8.0.0",
     "lint-staged": "^17.5.1",
     "prettier": "^3.2.0",
-    "supabase": "3.1.0"
+    "supabase": "3.1.0",
+    "ajv": "6.15.0"
   },
   "engines": {
     "node": ">=24 <25"

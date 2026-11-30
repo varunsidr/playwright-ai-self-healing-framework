@@ -12,6 +12,10 @@ on:
         default: false
 jobs:
   test:
+    permissions:
+      contents: read
+      deployments: read
+      actions: read
     env:
       ECOMMERCE_BUILD_REVISION: ${{ vars.ECOMMERCE_BUILD_REVISION }}
     timeout-minutes: 60
@@ -57,10 +61,29 @@ jobs:
           PW_JUNIT_REPORT_PATH: test-results/ecommerce-junit.xml
           PW_JSON_REPORT_PATH: test-results/ecommerce-results.json
         run: npx playwright test --project=ecommerce-api --grep @smoke
-      - name: Run full ecommerce tests on confirmed isolated staging
+      - name: Validate full ecommerce staging readiness
+        id: staging
         if: ${{ always() && vars.ECOMMERCE_STAGING_CONFIRMED == 'true' }}
         env:
           ECOMMERCE_BASE_URL: ${{ vars.ECOMMERCE_BASE_URL }}
+          ECOMMERCE_STAGING_CONFIG: ${{ vars.ECOMMERCE_STAGING_CONFIG }}
+          ECOMMERCE_STAGING_CONFIRMED: ${{ vars.ECOMMERCE_STAGING_CONFIRMED }}
+          ECOMMERCE_TEST_USER_EMAIL: ${{ secrets.ECOMMERCE_TEST_USER_EMAIL }}
+          ECOMMERCE_TEST_USER_PASSWORD: ${{ secrets.ECOMMERCE_TEST_USER_PASSWORD }}
+          ECOMMERCE_SECOND_USER_EMAIL: ${{ secrets.ECOMMERCE_SECOND_USER_EMAIL }}
+          ECOMMERCE_SECOND_USER_PASSWORD: ${{ secrets.ECOMMERCE_SECOND_USER_PASSWORD }}
+          ECOMMERCE_ADMIN_EMAIL: ${{ secrets.ECOMMERCE_ADMIN_EMAIL }}
+          ECOMMERCE_ADMIN_PASSWORD: ${{ secrets.ECOMMERCE_ADMIN_PASSWORD }}
+          ECOMMERCE_INBOX_TOKEN: ${{ secrets.ECOMMERCE_INBOX_TOKEN }}
+          GITHUB_TOKEN: ${{ github.token }}
+        run: node scripts/verify-ecommerce-staging.js
+      - name: Run full ecommerce tests on confirmed isolated staging
+        if: ${{ always() && vars.ECOMMERCE_STAGING_CONFIRMED == 'true' && steps.staging.outcome == 'success' }}
+        env:
+          ECOMMERCE_BASE_URL: ${{ vars.ECOMMERCE_BASE_URL }}
+          ECOMMERCE_STAGING_CONFIG: ${{ vars.ECOMMERCE_STAGING_CONFIG }}
+          ECOMMERCE_STAGING_READINESS_REPORT: ${{ steps.staging.outputs.readiness_report }}
+          ECOMMERCE_BUILD_REVISION: ${{ steps.staging.outputs.website_revision }}
           ECOMMERCE_STAGING_CONFIRMED: ${{ vars.ECOMMERCE_STAGING_CONFIRMED }}
           ECOMMERCE_TEST_USER_EMAIL: ${{ secrets.ECOMMERCE_TEST_USER_EMAIL }}
           ECOMMERCE_TEST_USER_PASSWORD: ${{ secrets.ECOMMERCE_TEST_USER_PASSWORD }}
@@ -69,7 +92,6 @@ jobs:
           PW_JUNIT_REPORT_PATH: test-results/ecommerce-junit.xml
           PW_JSON_REPORT_PATH: test-results/ecommerce-results.json
         run: |
-          node scripts/verify-ecommerce-staging.js
           npx playwright test --project=ecommerce-chromium --project=ecommerce-api
       - name: Run expanded Zeouf read-only browser regressions
         if: ${{ always() && vars.ECOMMERCE_STAGING_CONFIRMED != 'true' && ((inputs.pin_deployment != true && vars.ECOMMERCE_PIN_DEPLOYMENT != 'true') || steps.deployment.outcome == 'success') }}

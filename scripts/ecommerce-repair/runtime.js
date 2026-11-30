@@ -94,7 +94,11 @@ function run(binary, args, cwd, logFile, options = {}) {
 }
 function snapshot(source, destination, overlay = false) {
   const revision = command('git', ['rev-parse', 'HEAD'], source);
-  command('git', ['clone', '--no-hardlinks', '--quiet', source, destination], source);
+  command(
+    'git',
+    ['clone', '--config', 'core.autocrlf=false', '--no-hardlinks', '--quiet', source, destination],
+    source,
+  );
   command('git', ['checkout', '--quiet', '--detach', revision], destination);
   if (overlay) {
     const files = command(
@@ -169,15 +173,18 @@ function sourceEvidence(framework, website, packet) {
       sources[`website/${file}`] = fs.readFileSync(core.safePath(website, file), 'utf8');
   return sources;
 }
-async function codex(cwd, prompt, schemaFile, resultFile, logFile, readOnly) {
+async function codex(cwd, prompt, schemaFile, resultFile, logFile, readOnly, options = {}) {
   const env = cleanEnvironment();
-  if (process.env.CODEX_API_KEY) env.CODEX_API_KEY = process.env.CODEX_API_KEY;
+  if (!options.chatgpt && process.env.CODEX_API_KEY) env.CODEX_API_KEY = process.env.CODEX_API_KEY;
   // An empty table merges with project/user configuration; disable resolved servers explicitly.
   const binary = process.env.REPAIR_CODEX_BIN || 'codex';
-  const servers = JSON.parse(command(binary, ['mcp', 'list', '--json'], cwd, { env }));
+  const authentication = options.chatgpt ? chatgptConfiguration(binary, cwd, env) : [];
+  const servers = JSON.parse(
+    command(binary, [...authentication, 'mcp', 'list', '--json'], cwd, { env }),
+  );
   const disabledServers = disableMcpServers(servers);
   const resolved = JSON.parse(
-    command(binary, [...disabledServers, 'mcp', 'list', '--json'], cwd, { env }),
+    command(binary, [...authentication, ...disabledServers, 'mcp', 'list', '--json'], cwd, { env }),
   );
   if (resolved.some((server) => server.enabled))
     throw new Error('Recorded-evidence mode still has an enabled MCP server');
@@ -186,6 +193,7 @@ async function codex(cwd, prompt, schemaFile, resultFile, logFile, readOnly) {
     JSON.stringify(
       {
         mode: 'recorded-evidence',
+        authentication: options.chatgpt ? 'chatgpt' : 'inherited',
         disabledMcpServers: servers.map((server) => server.name),
         resolvedMcpServers: resolved.map((server) => ({
           name: server.name,
@@ -200,6 +208,8 @@ async function codex(cwd, prompt, schemaFile, resultFile, logFile, readOnly) {
     binary,
     [
       'exec',
+      ...authentication,
+      ...(options.chatgpt ? ['--json'] : []),
       '--sandbox',
       readOnly ? 'read-only' : 'workspace-write',
       '--ephemeral',
@@ -219,6 +229,24 @@ async function codex(cwd, prompt, schemaFile, resultFile, logFile, readOnly) {
   if (result.code !== 0 || !fs.existsSync(resultFile))
     throw new Error(`Agent failed (${result.code}); inspect ${path.basename(logFile)}`);
   return JSON.parse(fs.readFileSync(resultFile, 'utf8'));
+}
+function chatgptConfiguration(binary, cwd, env, execute = spawnSync) {
+  const status = execute(binary, ['login', 'status'], {
+    cwd,
+    env,
+    encoding: 'utf8',
+    timeout: 15000,
+    windowsHide: true,
+  });
+  if (
+    status.error ||
+    status.status !== 0 ||
+    !/Logged in using ChatGPT/i.test((status.stdout || '') + (status.stderr || ''))
+  )
+    throw new Error(
+      'Sign in locally with codex login using ChatGPT; API-key authentication is not accepted by this pilot',
+    );
+  return ['-c', 'forced_login_method="chatgpt"', '-c', 'model_provider="openai"'];
 }
 function disableMcpServers(servers) {
   const entries = servers.map((server) => {
@@ -427,6 +455,7 @@ module.exports = {
   sourceEvidence,
   codex,
   disableMcpServers,
+  chatgptConfiguration,
   trackedHashes,
   assertFrozen,
   changedFiles,

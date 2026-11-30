@@ -1,5 +1,7 @@
 # Repository Architecture
 
+Latest local implementation: [18 November staging readiness](docs/staging-readiness-implementation-2026-11-18.md). It distinguishes tested tooling from unavailable staging and the earlier browser-environment blockers.
+
 This file is the durable, root-level architecture reference for the current Playwright TypeScript framework. Use it as the first stop when you return to this codebase in a new chat session.
 
 For a practical walkthrough of the Zeouf suites and existing reusable functions, see the [tester guide](docs/ecommerce-tester-guide.md).
@@ -15,6 +17,8 @@ The [local contract continuation](specs/ecommerce/28-local-contract-completion.m
 `config/ecommerce-project.json` centralizes the reviewed website identity and Node policy. `playwright.matrix.config.ts` adds selected read-only browser/device journeys. `scripts/record-ecommerce-history.js` retains original first-attempt outcomes; report publication downloads the authoritative run rather than rerunning tests. `scripts/run-ecommerce-agent-benchmark.js` now permits only offline evaluation. `scripts/ecommerce-workspace.js` serves the repository-local case/run/evidence interface with reviewed public-safe execution only; its assets live under `tools/ecommerce-workspace/`.
 
 ## Mental Model For A Selenium Java User
+
+The [project adapter](docs/project-configuration.md) validates a versioned descriptor without executing project source. `scripts/product/project.js` derives the default descriptor from the existing Zeouf configuration and allowlist; legacy exports remain compatible. Mapping validation accepts an explicit project/root scope with unchanged Zeouf defaults. The [staging readiness guide](docs/ecommerce-staging-readiness.md) defines the separate configuration, evidence and fresh-preflight boundary for hosted writes. Neither descriptor validation nor readiness reports establish hosted acceptance.
 
 Think of the current stack like this:
 
@@ -89,13 +93,13 @@ That means this repo uses a clean separation of responsibilities:
 
 ## Execution Environments
 
-| Layer                                | Entry point                                                                                 | What its evidence establishes                                                                                                                                                 |
-| ------------------------------------ | ------------------------------------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| Public-safe browser checks           | `npm run test:ecommerce:read-only -- --workers=1 --retries=0`                               | An explicit 154-check allowlist against the storefront; includes controlled catalog GETs and fictional browser storage. Browser writes are blocked and staging is forced off. |
-| Public HTTP/API checks               | `npm run test:ecommerce:api`                                                                | Six read-only route/JSON contracts in `ecommerce-api`; kept separate from the mapped browser checks.                                                                          |
-| Isolated frontend and local handlers | `npm run test:ecommerce:isolated -- <clean-website-checkout> <new-evidence-directory>`      | A fresh loopback production build with placeholder services. The 135 checks cover controlled UI contracts and selected real handler denials, not live database behavior.      |
-| Native website suites                | `npm run test:ecommerce:native -- <clean-pinned-website-checkout> <new-evidence-directory>` | The pinned website's own docs, in-memory PostgreSQL, UI, catalog and public smoke suites. The previously verified 86 native checks remain separate evidence.                  |
-| Staging integration                  | Confirmed separate HTTPS deployment, database, identities, inbox and cleanup                | Required for real ownership, transactions, concurrency, RLS, delivery and valid admin writes; no staging environment is currently supplied.                                   |
+| Layer                                | Entry point                                                                                 | What its evidence establishes                                                                                                                                                    |
+| ------------------------------------ | ------------------------------------------------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Public-safe browser checks           | `npm run test:ecommerce:read-only -- --workers=1 --retries=0`                               | The reviewed public-safe allowlist against the storefront; includes controlled catalog GETs and fictional browser storage. Browser writes are blocked and staging is forced off. |
+| Public HTTP/API checks               | `npm run test:ecommerce:api`                                                                | Six read-only route/JSON contracts in `ecommerce-api`; kept separate from the mapped browser checks.                                                                             |
+| Isolated frontend and local handlers | `npm run test:ecommerce:isolated -- <clean-website-checkout> <new-evidence-directory>`      | A fresh loopback production build with placeholder services. The isolated checks cover controlled UI contracts and selected real handler denials, not live database behavior.    |
+| Native website suites                | `npm run test:ecommerce:native -- <clean-pinned-website-checkout> <new-evidence-directory>` | The pinned website's own docs, in-memory PostgreSQL, UI, catalog and public smoke suites. The previously verified 86 native checks remain separate evidence.                     |
+| Staging integration                  | Confirmed separate HTTPS deployment, database, identities, inbox and cleanup                | Required for real ownership, transactions, concurrency, RLS, delivery and valid admin writes; no staging environment is currently supplied.                                      |
 
 The isolated runner clones committed website source, rejects environment files, filters inherited credentials, builds with placeholder services and verifies unchanged protected framework inputs. Its local handler tests use `APIRequestContext`, which bypasses browser route mocks; the loopback fixture gate and credential-free build are therefore required. The native runner additionally parses complete TAP totals and compares browser discovery with execution. Both retain stage logs and reject skips, retries or incomplete evidence.
 
@@ -221,3 +225,5 @@ If you change the framework shape, update this file first or alongside the chang
 ## Related Roadmap
 
 See [roadmap/FUTURE_ENHANCEMENTS.md](roadmap/FUTURE_ENHANCEMENTS.md) for planned improvements, likely next steps, and the rule for deciding whether a new abstraction is worth adding.
+
+The subscription-based [CI observation pilot](docs/ecommerce-ci-observation-pilot.md) freezes trusted pinned-run artifacts in GitHub CI without model secrets. Local Codex requires ChatGPT authentication for diagnosis and guarded proposals; independent model-free verification runs in fresh local checkouts. Reports distinguish local execution from CI runner verification, parse protocol usage independently of agent narrative and bind human review to the observation digest. The pilot has no publication, merge or deployment step.

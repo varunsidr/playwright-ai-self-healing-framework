@@ -13,6 +13,8 @@ node_modules/
 /allure-report/
 /.playwright-mcp/
 /.playwright-cli/
+/config/ecommerce-staging.json
+/config/staging-evidence/
 /blob-report/
 /playwright/.cache/
 /playwright/.auth/

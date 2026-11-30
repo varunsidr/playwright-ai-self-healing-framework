@@ -23,6 +23,9 @@ if (
   throw new Error('Project public origin must be credential-free HTTPS');
 if (Number(fs.readFileSync(path.join(__dirname, '../.nvmrc'), 'utf8').trim()) !== project.nodeMajor)
   throw new Error('Node runtime policy differs from project configuration');
+// Keep legacy exports while validating the default through the reusable adapter.
+const { zeoufConfig, validateProject } = require('./product/project');
+validateProject(zeoufConfig(), path.resolve(__dirname, '..'));
 if (require.main === module) {
   const text = `website_repository=${project.websiteRepository}\nwebsite_revision=${project.websiteRevision}\n`;
   if (process.env.GITHUB_OUTPUT) fs.appendFileSync(process.env.GITHUB_OUTPUT, text);
