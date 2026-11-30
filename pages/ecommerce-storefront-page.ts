@@ -1100,14 +1100,14 @@ export class EcommerceStorefrontPage {
   }
 
   async expectWomenCollectionLoaded() {
-    await expect(this.page.getByRole('heading', { name: 'Women', level: 1 })).toBeVisible();
-    await expect(this.collectionLoading).toBeHidden();
+    await this.expectCategoryLoaded('Women');
     await expect(this.productCards.first()).toBeVisible();
   }
 
   async expectCategoryLoaded(name: string) {
     await expect(this.page.getByRole('heading', { name, level: 1 })).toBeVisible();
-    await expect(this.collectionLoading).toBeHidden();
+    // Catalog reads have an 8s application deadline; allow that state transition to render.
+    await expect(this.collectionLoading).toBeHidden({ timeout: 10000 });
   }
 
   async expectNotFound() {

@@ -13,7 +13,7 @@ The project is a working Zeouf regression framework with requirement-linked test
 | Cases with some executable coverage             | **137/140 — 97.9%** | Browser, native, local contracts and real local concurrency combined.               |
 | Requirements linked to some executable coverage | **135/137 — 98.5%** | At least one scoped check; complete acceptance is not inferred.                     |
 | Cases with browser check mappings               |      93/140 — 66.4% | Other cases use native/local checks or need an external prerequisite.               |
-| Mapped browser checks                           |                 304 | 128 public-safe and 176 isolated; browser inventory is unchanged in this increment. |
+| Mapped browser checks                           |                 306 | 130 public-safe and 176 isolated; includes two catalog-delay regressions added 30 November. |
 | Checkout/review contract checks                 |                  66 | Actual pinned handlers, limiter tri-state regressions and PostgreSQL permissions.   |
 | Real local Supabase integration checks          |                  11 | Auth, permissions, transactions/races, Storage and a local confirmation inbox.      |
 | Selected browser/device checks                  |                  20 | Five read-only journeys across four browser/device projects.                        |

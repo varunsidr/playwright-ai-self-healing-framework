@@ -255,7 +255,7 @@ Switching providers is manual. VS Code does not automatically change from Copilo
 
 ## Current Coverage Snapshot
 
-The reviewed Zeouf v2.0 catalog has **137 requirements and 140 cases**, with **304 mapped browser checks** (128 public-safe, 176 isolated). The separate native runner passed **209 checks**, including assistant, restock, purchase SQL and UI/catalog scenarios. See [the November continuation](specs/ecommerce/27-reviewed-baseline-scenarios.md) for current execution, all 32 new cases and unresolved integration/provider/contrast findings. Scoped fixtures do not establish complete requirement acceptance.
+The reviewed Zeouf v2.0 catalog has **137 requirements and 140 cases**, with **306 mapped browser checks** (130 public-safe, 176 isolated), including two catalog-delay regressions added on 30 November. The separate native runner passed **209 checks**, including assistant, restock, purchase SQL and UI/catalog scenarios. See [the November continuation](specs/ecommerce/27-reviewed-baseline-scenarios.md) for current execution, all 32 new cases and unresolved integration/provider/contrast findings. Scoped fixtures do not establish complete requirement acceptance.
 
 - **Homepage:** verifies the homepage loads and opens the inputs demo.
 - **Inputs demo:** fills and displays all configured values, clears the form, and checks output for partially completed fields.

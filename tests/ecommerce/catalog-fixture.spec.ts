@@ -97,6 +97,37 @@ test.describe('Zeouf controlled catalog acceptance', { tag: ['@ecommerce', '@reg
   }
 
   for (const resource of ['products', 'stock'] as const) {
+    test(`TC-CAT-08-CORE ${resource} settles within catalog deadline @happy`, async ({
+      catalog,
+      page,
+      storefront,
+    }) => {
+      if (resource === 'products') catalog.productMode = 'pending';
+      else catalog.stockMode = 'pending';
+      const table = resource === 'products' ? 'products' : 'product_size_stock';
+      let release: ReturnType<typeof setTimeout> | undefined;
+      const requested = page
+        .waitForRequest((request) => new URL(request.url()).pathname === `/rest/v1/${table}`)
+        .then(async () => {
+          await expect(storefront.collectionLoading).toBeVisible();
+          // Delay from the read, independently of image loading, inside the app's 8s deadline.
+          release = setTimeout(() => catalog.release(), 6000);
+        });
+      try {
+        await Promise.all([storefront.openWomenCollection(), requested]);
+        await storefront.expectWomenCollectionLoaded();
+        await expect(storefront.productCards.getByTestId('product-card-name')).toHaveText(
+          catalog.products.map((product) => product.name),
+        );
+        await expect(storefront.collectionFallback).toBeHidden();
+        await expect(storefront.collectionStockWarning).toBeHidden();
+        await expect(storefront.collectionRetry).toBeHidden();
+      } finally {
+        clearTimeout(release);
+        catalog.release();
+      }
+    });
+
     for (const mode of ['error', 'pending'] as const) {
       test(`TC-CAT-08-CORE ${resource} ${mode} and retry recovery @negative`, async ({
         catalog,

@@ -360,6 +360,22 @@
       "scope": "TC-CAT-06-CORE recommended preserves products and breaks price ties by name. Reviewed coverage: partial: controlled low/high price ordering with name ties, Recommended incoming order, and New Arrivals new-tag/date/name precedence; live Dress price-low multiset; missing dates/tags beyond the selected fixtures unverified"
     },
     {
+      "id": "CHK-CAT-LOADING-PRODUCTS",
+      "caseIds": ["TC-CAT-08-CORE"],
+      "file": "tests/ecommerce/catalog-fixture.spec.ts",
+      "project": "ecommerce-chromium",
+      "testTitle": "TC-CAT-08-CORE products settles within catalog deadline @happy",
+      "scope": "Controlled six-second product read verifies collection readiness within the reviewed eight-second application deadline, with exact fixture cards and no fallback, stock warning or retry. Does not establish live backend latency."
+    },
+    {
+      "id": "CHK-CAT-LOADING-STOCK",
+      "caseIds": ["TC-CAT-08-CORE"],
+      "file": "tests/ecommerce/catalog-fixture.spec.ts",
+      "project": "ecommerce-chromium",
+      "testTitle": "TC-CAT-08-CORE stock settles within catalog deadline @happy",
+      "scope": "Controlled six-second stock read verifies collection readiness within the reviewed eight-second application deadline, with exact fixture cards and no fallback, stock warning or retry. Does not establish live backend latency."
+    },
+    {
       "id": "CHK-CAT-08-CORE-4923498B",
       "caseIds": ["TC-CAT-08-CORE"],
       "file": "tests/ecommerce/catalog-fixture.spec.ts",
