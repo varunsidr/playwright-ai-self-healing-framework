@@ -53,7 +53,8 @@ test('interactive success remains an inspection, retains intervention drafts, an
         },
       };
     },
-    launcher(files, folder) {
+    launcher(files, folder, source) {
+      assert.equal(fs.existsSync(path.join(source, files[0])), true);
       fs.writeFileSync(path.join(folder, 'results.json'), JSON.stringify(report));
       return { completion: Promise.resolve(0), stop() {} };
     },
@@ -117,6 +118,19 @@ test('interactive success remains an inspection, retains intervention drafts, an
   assert.equal(verified.status, 'passed');
   assert.equal(verified.verificationOf, job.id);
   assert.equal(verified.provenance.inspectionInputsUnchanged, true);
+  assert.match(verified.provenance.caseRevision, /^[a-f0-9]{64}$/);
+  assert.match(verified.provenance.runManifest, /^[a-f0-9]{64}$/);
+  const record = JSON.parse(
+    fs.readFileSync(path.join(directory, 'revisions', 'runs', verified.provenance.runManifest)),
+  );
+  assert.equal(record.caseRevision, verified.provenance.caseRevision);
+  assert.equal(record.websiteRevision, null);
+  assert.match(record.artifacts['results.json'], /^[a-f0-9]{64}$/);
+  const replay = await (
+    await post('/api/run', { caseId: job.caseId, caseRevision: record.caseRevision })
+  ).json();
+  assert.equal(replay.provenance.caseRevision, record.caseRevision);
+  assert.notEqual(replay.id, verified.id);
   assert.equal(fs.existsSync(path.join(directory, 'history/summary.json')), true);
 });
 
