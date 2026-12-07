@@ -10,8 +10,19 @@ on:
         description: Run against a publicly accessible immutable Zeouf deployment for a repair pilot
         type: boolean
         default: false
+      staging_preview:
+        description: Check readiness and hosting access on the recorded protected Zeouf Preview
+        type: boolean
+        default: false
 jobs:
+  protected-preview:
+    if: ${{ github.event_name == 'workflow_dispatch' && inputs.staging_preview == true && inputs.pin_deployment != true }}
+    permissions:
+      contents: read
+      deployments: read
+    uses: ./.github/workflows/zeouf-preview-readiness.yml
   test:
+    if: ${{ inputs.staging_preview != true }}
     permissions:
       contents: read
       deployments: read

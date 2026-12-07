@@ -338,6 +338,81 @@ test('health redirects and 200 login pages stay blocked without forwarding crede
   }
 });
 
+test('Preview health can verify a newer deployment while the baseline and acceptance gates stay blocked', async (t) => {
+  const f = fixture(t);
+  const preview = require('../config/ecommerce-staging.preview.json');
+  f.config.deployment.origin = preview.deployment.origin;
+  f.config.deployment.websiteRevision = preview.deployment.websiteRevision;
+  f.config.inbox.origin = null;
+  f.env.VERCEL_AUTOMATION_BYPASS_SECRET = 'preview-fixture-secret';
+  const github = requester(f.config);
+  const expected = {
+    status: 'ok',
+    time: new Date().toISOString(),
+    revision: f.config.deployment.websiteRevision,
+    environment: 'staging',
+    catalogProject: f.config.database.projectRef,
+  };
+  let healthCalls = 0;
+  const check = (health) =>
+    assess(f.config, {
+      ...f,
+      previewProbe: true,
+      request: (url, options) => {
+        if (url.startsWith('https://api.github.com/')) {
+          assert.equal(options.headers['x-vercel-protection-bypass'], undefined);
+          return github.request(url, options);
+        }
+        healthCalls++;
+        assert.equal(url, preview.deployment.origin + '/api/health');
+        assert.equal(options.redirect, 'manual');
+        assert.deepEqual(options.headers, {
+          'x-vercel-protection-bypass': 'preview-fixture-secret',
+        });
+        return Response.json(health);
+      },
+    });
+  const matched = await check(expected);
+  assert.equal(matched.status, 'blocked');
+  assert.ok(matched.blockers.some((b) => b.startsWith('deployment.build:')));
+  assert.ok(matched.blockers.some((b) => b.startsWith('inbox:')));
+  assert.equal(
+    matched.checks.find((check) => check.id === 'deployment.health').status,
+    'independently-checked',
+  );
+  assert.doesNotMatch(JSON.stringify(matched), /preview-fixture-secret/);
+  const mismatched = await check({ ...expected, revision: 'f'.repeat(40) });
+  assert.equal(
+    mismatched.checks.find((check) => check.id === 'deployment.health').reason,
+    'preview-identity-mismatch',
+  );
+  f.config.deployment.origin = project.publicOrigin;
+  const unsafe = await check(expected);
+  assert.equal(unsafe.checks.find((check) => check.id === 'deployment.identity').status, 'missing');
+  assert.equal(healthCalls, 2);
+});
+
+test('the Playwright cookie bootstrap never follows a redirect and accepts a cookie only for the exact Preview', async () => {
+  const { previewCookie } = require('./ecommerce-preview-session');
+  const origin = require('../config/ecommerce-staging.preview.json').deployment.origin;
+  const bootstrap = (location) =>
+    previewCookie('preview-fixture-secret', async (url, options) => {
+      assert.equal(url, origin + '/api/health');
+      assert.equal(options.redirect, 'manual');
+      assert.equal(options.headers['x-vercel-protection-bypass'], 'preview-fixture-secret');
+      return new Response(null, {
+        status: 307,
+        headers: { location, 'set-cookie': '_vercel_jwt=fixture.jwt; Secure; HttpOnly' },
+      });
+    });
+  assert.deepEqual(await bootstrap('/api/health'), { name: '_vercel_jwt', value: 'fixture.jwt' });
+  await assert.rejects(() => bootstrap('https://vercel.com/api/health'), /did not issue/);
+  await assert.rejects(
+    () => previewCookie('', () => assert.fail('missing credential must not fetch')),
+    /is missing/,
+  );
+});
+
 test('unknown configuration fields and credential-bearing URLs are rejected without echoing data', async (t) => {
   const f = fixture(t);
   f.config.password = 'must-never-appear';

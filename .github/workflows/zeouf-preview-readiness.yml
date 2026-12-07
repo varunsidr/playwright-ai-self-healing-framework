@@ -1,0 +1,52 @@
+name: Zeouf protected Preview readiness
+on:
+  workflow_dispatch:
+  workflow_call:
+
+permissions:
+  contents: read
+  deployments: read
+
+jobs:
+  preview-readiness:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    environment: zeouf-staging
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version-file: .nvmrc
+      - run: npm ci
+      - name: Check staging readiness and the exact Preview health identity
+        id: readiness
+        continue-on-error: true
+        env:
+          VERCEL_AUTOMATION_BYPASS_SECRET: ${{ secrets.VERCEL_AUTOMATION_BYPASS_SECRET }}
+          ECOMMERCE_TEST_USER_EMAIL: ${{ secrets.ECOMMERCE_TEST_USER_EMAIL }}
+          ECOMMERCE_TEST_USER_PASSWORD: ${{ secrets.ECOMMERCE_TEST_USER_PASSWORD }}
+          ECOMMERCE_SECOND_USER_EMAIL: ${{ secrets.ECOMMERCE_SECOND_USER_EMAIL }}
+          ECOMMERCE_SECOND_USER_PASSWORD: ${{ secrets.ECOMMERCE_SECOND_USER_PASSWORD }}
+          ECOMMERCE_ADMIN_USERNAME: ${{ secrets.ECOMMERCE_ADMIN_USERNAME }}
+          ECOMMERCE_ADMIN_PASSWORD: ${{ secrets.ECOMMERCE_ADMIN_PASSWORD }}
+          ECOMMERCE_INBOX_TOKEN: ${{ secrets.ECOMMERCE_INBOX_TOKEN }}
+        run: npm run staging:ecommerce:readiness -- config/ecommerce-staging.preview.json test-results/protected-preview-readiness --preview-probe
+      - name: Install Chromium for the health smoke
+        if: steps.readiness.outputs.health_verified == 'true'
+        run: npx playwright install --with-deps chromium
+      - name: Smoke-test Preview access from Playwright API and Chromium
+        if: steps.readiness.outputs.health_verified == 'true'
+        env:
+          VERCEL_AUTOMATION_BYPASS_SECRET: ${{ secrets.VERCEL_AUTOMATION_BYPASS_SECRET }}
+        run: npx playwright test --config playwright.preview.config.ts
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: protected-preview-readiness
+          path: test-results/protected-preview-readiness/
+          if-no-files-found: error
+      - name: Report remaining acceptance prerequisites
+        if: always() && steps.readiness.outcome != 'success'
+        run: exit 1

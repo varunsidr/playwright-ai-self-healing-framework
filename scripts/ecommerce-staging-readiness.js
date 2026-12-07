@@ -141,7 +141,13 @@ async function checkDeployment(config, request, env) {
 
 async function assess(
   config,
-  { directory = root, env = process.env, probe = false, request = fetch } = {},
+  {
+    directory = root,
+    env = process.env,
+    probe = false,
+    previewProbe = false,
+    request = fetch,
+  } = {},
 ) {
   const report = {
     schemaVersion: 1,
@@ -149,7 +155,7 @@ async function assess(
     status: 'blocked',
     hostedAcceptance: 'not-assessed',
     writesAuthorized: false,
-    probeRequested: probe,
+    probeRequested: probe || previewProbe,
     checks: [],
     blockers: [],
   };
@@ -266,13 +272,23 @@ async function assess(
     );
   }
   // Offline reports never authorize writes or silently perform network requests.
-  if (!probe) {
+  const previewTarget =
+    previewProbe &&
+    originSafe &&
+    /^https:\/\/zeouf-luxury-fashion-ecommerce-[a-z0-9]+\.vercel\.app$/.test(origin) &&
+    config.deployment.environment === 'Preview' &&
+    config.deployment.deploymentId &&
+    config.deployment.websiteRevision &&
+    config.database.projectRef &&
+    config.database.projectRef !== config.database.productionProjectRef &&
+    databaseOrigin === `https://${config.database.projectRef}.supabase.co`;
+  if (!probe && !previewProbe) {
     add(
       'deployment.identity',
       'missing',
       'Run with --probe to verify the deployment identity and health',
     );
-  } else if (!report.blockers.length) {
+  } else if (previewProbe ? previewTarget : !report.blockers.length) {
     const identity = await checkDeployment(config, request, env);
     add(
       'deployment.identity',
@@ -287,8 +303,21 @@ async function assess(
         const response = await request(origin + '/api/health', {
           redirect: 'manual',
           signal: AbortSignal.timeout(15000),
+          ...(previewProbe &&
+            env.VERCEL_AUTOMATION_BYPASS_SECRET && {
+              headers: { 'x-vercel-protection-bypass': env.VERCEL_AUTOMATION_BYPASS_SECRET },
+            }),
         });
-        const health = await inspectHealthResponse(response, origin);
+        const health = await inspectHealthResponse(
+          response,
+          origin,
+          previewProbe
+            ? {
+                revision: config.deployment.websiteRevision,
+                catalogProject: config.database.projectRef,
+              }
+            : undefined,
+        );
         add(
           'deployment.health',
           health.accessible ? 'independently-checked' : 'missing',
@@ -296,7 +325,7 @@ async function assess(
           { health },
         );
       } catch {
-        add('deployment.health', 'missing', 'Health request failed; no credentials were forwarded');
+        add('deployment.health', 'missing', 'Health request failed');
       }
     }
   } else
@@ -309,9 +338,13 @@ async function assess(
   return report;
 }
 
-async function main(args = process.argv.slice(2)) {
-  if (args.length < 2 || args.length > 3 || (args[2] && args[2] !== '--probe'))
-    throw new Error('Use <configuration.json> <new-report-directory> [--probe]');
+async function main(args = process.argv.slice(2), request = fetch) {
+  if (
+    args.length < 2 ||
+    args.length > 3 ||
+    (args[2] && !['--probe', '--preview-probe'].includes(args[2]))
+  )
+    throw new Error('Use <configuration.json> <new-report-directory> [--probe | --preview-probe]');
   const file = path.resolve(args[0]),
     output = path.resolve(args[1]);
   if (fs.existsSync(output))
@@ -326,6 +359,8 @@ async function main(args = process.argv.slice(2)) {
   const record = await assess(config, {
     directory: path.dirname(file),
     probe: args[2] === '--probe',
+    previewProbe: args[2] === '--preview-probe',
+    request,
   });
   fs.mkdirSync(output, { recursive: true });
   fs.writeFileSync(path.join(output, 'readiness.json'), JSON.stringify(record, null, 2) + '\n', {
@@ -346,6 +381,12 @@ async function main(args = process.argv.slice(2)) {
   console.log(
     `Staging readiness: ${record.status}; ${record.blockers.length} blockers. No writes authorized.`,
   );
+  if (args[2] === '--preview-probe' && process.env.GITHUB_OUTPUT) {
+    const healthy = record.checks.some(
+      (check) => check.id === 'deployment.health' && check.status === 'independently-checked',
+    );
+    fs.appendFileSync(process.env.GITHUB_OUTPUT, `health_verified=${healthy}\n`);
+  }
   if (record.blockers.length) process.exitCode = 1;
   return record;
 }

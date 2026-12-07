@@ -1,5 +1,17 @@
 # Staging readiness checklist
 
+## Protected Zeouf Preview
+
+The manual **Zeouf protected Preview readiness** workflow uses [`config/ecommerce-staging.preview.json`](../config/ecommerce-staging.preview.json). You can also run it from **Playwright Tests** with `staging_preview` enabled. It checks the exact immutable Preview and GitHub deployment from the staging handoff, then checks `/api/health` for the configured website revision, `staging` environment and catalog project. A verified health endpoint allows a narrow Playwright API and Chromium health smoke while readiness can still report missing prerequisites. The reviewed framework baseline still gates full staging acceptance.
+
+Put the Vercel automation credential in the GitHub `zeouf-staging` environment as `VERCEL_AUTOMATION_BYPASS_SECRET`. The readiness request sends it only to the verified Preview origin with redirects disabled. The browser smoke uses a host-specific in-memory cookie scoped to `/api/health`, with Playwright trace, screenshot and video capture disabled. The workflow retains only the readiness report. Keep the environment limited to trusted workflow refs. [Vercel automation access](https://vercel.com/docs/deployment-protection/methods-to-bypass-deployment-protection/protection-bypass-automation)
+
+```powershell
+npm run staging:ecommerce:readiness -- config/ecommerce-staging.preview.json test-results/protected-preview-readiness --preview-probe
+```
+
+This read-only probe is safe to run while the full readiness inputs are incomplete. The health response identifies the configured catalog project. The dedicated test accounts, run-owned fixtures, cleanup, and controlled inbox retain their own readiness checks.
+
 The P1 readiness command now checks a versioned staging configuration, secret references, bound evidence and optional read-only deployment probes. The staging flag records operator confirmation; it cannot prove that a deployment uses a separate database. Hosted acceptance remains unassessed until the real journeys execute.
 
 | Prerequisite  | Required configuration/evidence                                                                                                                                                                                    |
