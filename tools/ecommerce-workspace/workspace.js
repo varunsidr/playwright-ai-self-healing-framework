@@ -129,6 +129,11 @@ async function showRun(id) {
     replay.onclick = () =>
       startRun('/api/run', job.caseId, null, job.provenance.caseRevision).catch(showError);
     const revision = document.createElement('details');
+    revision.open = detail.dataset.openRevisionRun === job.id;
+    revision.addEventListener('toggle', () => {
+      if (revision.isConnected)
+        detail.dataset.openRevisionRun = revision.open ? job.id : '';
+    });
     revision.append(
       node('summary', 'Source revision'),
       node('pre', job.provenance.caseRevision),
