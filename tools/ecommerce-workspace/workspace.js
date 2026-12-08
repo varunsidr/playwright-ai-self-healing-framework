@@ -131,8 +131,7 @@ async function showRun(id) {
     const revision = document.createElement('details');
     revision.open = detail.dataset.openRevisionRun === job.id;
     revision.addEventListener('toggle', () => {
-      if (revision.isConnected)
-        detail.dataset.openRevisionRun = revision.open ? job.id : '';
+      if (revision.isConnected) detail.dataset.openRevisionRun = revision.open ? job.id : '';
     });
     revision.append(
       node('summary', 'Source revision'),
