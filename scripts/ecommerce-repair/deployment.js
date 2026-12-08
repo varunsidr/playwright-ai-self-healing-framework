@@ -135,11 +135,13 @@ function output(key, value) {
   if (process.env.GITHUB_OUTPUT) fs.appendFileSync(process.env.GITHUB_OUTPUT, `${key}=${value}\n`);
 }
 // Never retain response bodies or query values: login redirects can carry credentials.
-async function inspectHealthResponse(response, origin) {
+async function inspectHealthResponse(response, origin, preview) {
   const result = {
     status: response.status,
     accessible: false,
-    contract: 'HTTP 200 JSON with status=ok and a valid timestamp',
+    contract: preview
+      ? 'HTTP 200 with staging health and the expected revision and catalog project'
+      : 'HTTP 200 JSON with status=ok and a valid timestamp',
     reason: 'unexpected-http-status',
     redirect: null,
   };
@@ -183,12 +185,32 @@ async function inspectHealthResponse(response, origin) {
       chunks.push(Buffer.from(value));
     }
     const body = JSON.parse(Buffer.concat(chunks).toString('utf8'));
+    const timestamp = preview ? body?.time : body?.timestamp;
     if (
       body?.status !== 'ok' ||
-      typeof body.timestamp !== 'string' ||
-      !Number.isFinite(Date.parse(body.timestamp))
+      typeof timestamp !== 'string' ||
+      !Number.isFinite(Date.parse(timestamp))
     )
       return { ...result, reason: 'invalid-health-contract' };
+    if (preview) {
+      result.identity = {
+        revision:
+          typeof body.revision === 'string' && revisionPattern.test(body.revision)
+            ? body.revision
+            : null,
+        environment: ['staging', 'production'].includes(body.environment) ? body.environment : null,
+        catalogProject:
+          typeof body.catalogProject === 'string' && /^[a-z0-9]{20}$/.test(body.catalogProject)
+            ? body.catalogProject
+            : null,
+      };
+      if (
+        result.identity.revision !== preview.revision ||
+        result.identity.environment !== 'staging' ||
+        result.identity.catalogProject !== preview.catalogProject
+      )
+        return { ...result, reason: 'preview-identity-mismatch' };
+    }
     return { ...result, accessible: true, reason: 'healthy' };
   } catch {
     return { ...result, reason: 'unreadable-health-json' };

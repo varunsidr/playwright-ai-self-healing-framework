@@ -33,6 +33,19 @@ The [local contract continuation](../specs/ecommerce/28-local-contract-completio
 
 Use Node 24. `npm run workspace:ecommerce` opens the local case/run/evidence workflow at the printed URL. It displays all cases and can run reviewed public-safe file batches; isolated/native checks retain their own runners. `npm run test:ecommerce:matrix` runs selected read-only journeys across Chromium, Firefox, WebKit and mobile Chromium. See [the improvement report](framework-improvements-2026-11-10.md) for Docker integration, offline repair evaluation and exact scopes.
 
+## Replaying a workspace revision
+
+Each automated workspace run captures the tracked test sources, shared helpers, reviewed requirements, Playwright configuration, and lockfile before launch. Open **Source revision** in the run details and select **Rerun this revision** to create a new run from those bytes. Workspace replay reuses the installed dependencies and requires the archived lockfile to match the workspace lockfile. Every completed run links to a manifest with output digests and the Node and Playwright versions. The public website can change between runs, and the manifest records its build identity as unknown.
+
+For an independent dependency install, hydrate the archived source into a new directory. The command prints the selected spec paths. Install the captured lockfile with `npm ci --ignore-scripts`, install Chromium, then run those specs with `--project=ecommerce-chromium --workers=1 --retries=0` and the public read-only environment.
+
+```powershell
+npm run case:revision -- hydrate test-results/workspace/revisions <revision> <new-directory>
+npm run case:revision -- restore test-results/workspace/revisions <current-revision> <archived-revision>
+```
+
+Restore yields a new revision ID that links to the current and archived revisions. The local `test-results/workspace/revisions` store holds the referenced source blobs and manifests. Run artifacts stay under `test-results/workspace/runs`. Keep both directories to retain source and evidence. Hydration copies the tracked source bundle, with no local staging configuration, environment files, or browser artifacts. Older run records remain readable with their source snapshot marked unavailable.
+
 The [service-boundary spec](../tests/ecommerce/isolated/service-boundaries.spec.ts) requests `shop` to enforce the loopback configuration, then uses `request` to reach real local production handlers. APIRequestContext bypasses browser route mocks and the browser write guard. These checks therefore belong only in the credential-free isolated runner: invalid unsubscribe inputs and missing limiter/service configuration establish their specific denial branches, not real deletion, distributed rate limiting or database acceptance.
 
 Playwright fixture code before `await use(value)` sets up the test. Code after it, usually in `finally`, runs teardown, attaches evidence, and checks unexpected calls. An `{ auto: true }` fixture runs without the spec requesting it by name. Registered route handlers run when the browser makes the matching request.

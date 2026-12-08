@@ -10,16 +10,23 @@ const { collectChecks, checkOutcome } = require('./build-ecommerce-monitoring');
 const { record } = require('./record-ecommerce-history');
 const project = require('./ecommerce-project');
 const { launchInspection } = require('./ecommerce-inspection');
+const {
+  captureRevision,
+  hydrateRevision,
+  loadRevision,
+  retainRun,
+  verifyHydratedRevision,
+} = require('./product/revisions');
 const root = path.resolve(__dirname, '..');
 const catalog = require('../specs/ecommerce/requirements/case-catalog.json');
 const manifest = require('../specs/ecommerce/requirements/check-links.json');
 const other = require('../specs/ecommerce/requirements/non-browser-check-links.json');
 
-function selection(caseId) {
-  if (!catalog.cases.some((item) => item.id === caseId)) throw new Error('Unknown case');
+function selection(caseId, caseCatalog = catalog, checkManifest = manifest) {
+  if (!caseCatalog.cases.some((item) => item.id === caseId)) throw new Error('Unknown case');
   const files = [
     ...new Set(
-      manifest.checks
+      checkManifest.checks
         .filter((item) => item.caseIds.includes(caseId))
         .map((item) => item.file)
         .filter((file) => publicFiles.includes(file)),
@@ -29,7 +36,8 @@ function selection(caseId) {
   return files;
 }
 
-function launch(files, directory) {
+function launch(files, directory, source) {
+  fs.symlinkSync(path.join(root, 'node_modules'), path.join(source, 'node_modules'), 'junction');
   const log = fs.openSync(path.join(directory, 'browser.log'), 'wx');
   const child = spawn(
     process.execPath,
@@ -42,7 +50,7 @@ function launch(files, directory) {
       '--workers=1',
     ],
     {
-      cwd: root,
+      cwd: source,
       env: {
         ...nativeEnvironment(),
         CI: '1',
@@ -75,6 +83,7 @@ function createWorkspace({
   inspector = launchInspection,
 } = {}) {
   directory = path.resolve(directory);
+  const revisionStore = path.join(directory, 'revisions');
   fs.mkdirSync(path.join(directory, 'runs'), { recursive: true });
   const token = randomBytes(32).toString('hex');
   let active = null;
@@ -86,6 +95,8 @@ function createWorkspace({
         const file = path.join(directory, 'runs', id, 'job.json');
         if (!fs.existsSync(file)) return [];
         const job = JSON.parse(fs.readFileSync(file, 'utf8'));
+        if (!job.provenance?.caseRevision && job.kind !== 'inspection')
+          job.provenance = { ...job.provenance, sourceSnapshot: 'unavailable' };
         if (job.status === 'running' && job.id !== active?.id)
           return [
             {
@@ -241,15 +252,21 @@ function createWorkspace({
         }
       }
       if (
-        Object.keys(input).some((key) => !['caseId', 'verificationOf'].includes(key)) ||
+        Object.keys(input).some(
+          (key) => !['caseId', 'verificationOf', 'caseRevision'].includes(key),
+        ) ||
         typeof input.caseId !== 'string' ||
-        (input.verificationOf !== undefined && typeof input.verificationOf !== 'string')
+        (input.verificationOf !== undefined && typeof input.verificationOf !== 'string') ||
+        (input.caseRevision !== undefined && typeof input.caseRevision !== 'string')
       )
         return send(400, {
-          error: 'Supply a catalog caseId and optional inspection verificationOf',
+          error: 'Supply a catalog caseId and optional inspection or revision reference',
         });
-      if (url.pathname === '/api/inspect' && input.verificationOf !== undefined)
-        return send(400, { error: 'Start a fresh automated run to verify an inspection' });
+      const inspection = url.pathname === '/api/inspect';
+      if (inspection && (input.verificationOf !== undefined || input.caseRevision !== undefined))
+        return send(400, {
+          error: 'Use an automated run for inspection verification or revision replay',
+        });
       if (
         input.verificationOf &&
         !jobs().some(
@@ -263,16 +280,50 @@ function createWorkspace({
         return send(422, {
           error: 'Verification must reference a finished inspection of the same case',
         });
-      let files;
+      if (active) return send(409, { error: 'A run is already in progress' });
+      let files, revision;
       try {
-        files = selection(input.caseId);
+        if (inspection) files = selection(input.caseId);
+        else {
+          revision =
+            input.caseRevision === undefined
+              ? captureRevision(root, revisionStore, input.caseId, selection)
+              : {
+                  id: input.caseRevision,
+                  manifest: loadRevision(revisionStore, input.caseRevision),
+                };
+          if (
+            revision.manifest.caseId !== input.caseId ||
+            revision.manifest.runFiles.some((file) => !publicFiles.includes(file))
+          )
+            throw new Error('Case revision does not match the approved workspace run');
+          if (
+            revision.manifest.files['package-lock.json'] !==
+            createHash('sha256')
+              .update(fs.readFileSync(path.join(root, 'package-lock.json')))
+              .digest('hex')
+          )
+            throw new Error(
+              'This revision needs its own locked dependency install. Hydrate it with case:revision.',
+            );
+          files = revision.manifest.runFiles;
+        }
       } catch (error) {
         return send(422, { error: error.message });
       }
-      if (active) return send(409, { error: 'A run is already in progress' });
       const id = randomUUID();
       const folder = path.join(directory, 'runs', id);
       fs.mkdirSync(folder);
+      const runSource = revision ? path.join(folder, 'source') : root;
+      if (revision) hydrateRevision(revisionStore, revision.id, runSource);
+      const runCase = revision
+        ? JSON.parse(
+            fs.readFileSync(
+              path.join(runSource, 'specs/ecommerce/requirements/case-catalog.json'),
+              'utf8',
+            ),
+          ).cases.find((item) => item.id === input.caseId)
+        : catalog.cases.find((item) => item.id === input.caseId);
       const job = {
         id,
         caseId: input.caseId,
@@ -281,24 +332,25 @@ function createWorkspace({
         startedAt: new Date().toISOString(),
         origin: project.publicOrigin,
         websiteRevision: null,
-        kind: url.pathname === '/api/inspect' ? 'inspection' : 'verification',
+        kind: inspection ? 'inspection' : 'verification',
         verificationOf: input.verificationOf || null,
         interventions: [],
         recordings: [],
         sessions: [],
         provenance: {
           playwrightVersion: require('@playwright/test/package.json').version,
+          ...(revision && { caseRevision: revision.id, sourceSnapshot: 'captured' }),
           inputsSha256: createHash('sha256')
             .update(
               JSON.stringify([
-                catalog.cases.find((item) => item.id === input.caseId),
-                ...files.map((file) => fs.readFileSync(path.join(root, file), 'utf8')),
+                runCase,
+                ...files.map((file) => fs.readFileSync(path.join(runSource, file), 'utf8')),
                 ...[
                   'fixtures/ecommerce-base.ts',
                   'pages/ecommerce-storefront-page.ts',
                   'playwright.config.ts',
                   'package-lock.json',
-                ].map((file) => fs.readFileSync(path.join(root, file), 'utf8')),
+                ].map((file) => fs.readFileSync(path.join(runSource, file), 'utf8')),
               ]),
             )
             .digest('hex'),
@@ -313,30 +365,45 @@ function createWorkspace({
         job.provenance.inspectionInputsUnchanged =
           jobs().find((item) => item.id === job.verificationOf)?.provenance.inputsSha256 ===
           job.provenance.inputsSha256;
-      const save = () =>
-        fs.writeFileSync(path.join(folder, 'job.json'), JSON.stringify(job, null, 2));
+      const save = () => {
+        const temporary = path.join(folder, 'job.tmp');
+        fs.writeFileSync(temporary, JSON.stringify(job, null, 2));
+        fs.renameSync(temporary, path.join(folder, 'job.json'));
+      };
+      const finish = () => {
+        job.finishedAt = new Date().toISOString();
+        if (revision) {
+          try {
+            job.provenance.runManifest = retainRun(revisionStore, folder, job);
+          } catch (error) {
+            job.provenance.runManifestError = error.message;
+          }
+        }
+        save();
+        active = null;
+      };
       save();
       active = { id, job, save, stop() {} };
       try {
-        const execution =
-          job.kind === 'inspection'
-            ? inspector(files, folder, {
-                onSession(session) {
-                  job.session = session;
-                  job.sessions.push({ session, attachedAt: new Date().toISOString() });
-                  save();
-                },
-                onEvent(action, detail) {
-                  job.interventions.push({ action, detail, at: new Date().toISOString() });
-                  save();
-                },
-              })
-            : launcher(files, folder);
+        const execution = inspection
+          ? inspector(files, folder, {
+              onSession(session) {
+                job.session = session;
+                job.sessions.push({ session, attachedAt: new Date().toISOString() });
+                save();
+              },
+              onEvent(action, detail) {
+                job.interventions.push({ action, detail, at: new Date().toISOString() });
+                save();
+              },
+            })
+          : launcher(files, folder, runSource);
         active.stop = execution.stop;
         active.control = execution.control;
         execution.completion
           .then((code) => {
             job.exitCode = code;
+            if (revision) verifyHydratedRevision(runSource, revision.manifest);
             const reportFile = path.join(folder, 'results.json');
             if (job.kind === 'inspection' && !fs.existsSync(reportFile)) {
               job.status = 'inspection-ended';
@@ -367,16 +434,11 @@ function createWorkspace({
             job.status = job.kind === 'inspection' ? 'inspection-ended' : 'failed';
             job.error = error.message;
           })
-          .finally(() => {
-            job.finishedAt = new Date().toISOString();
-            save();
-            active = null;
-          });
+          .finally(finish);
       } catch (error) {
         job.status = job.kind === 'inspection' ? 'inspection-ended' : 'failed';
         job.error = error.message;
-        active = null;
-        save();
+        finish();
       }
       return send(202, job);
     } catch (error) {

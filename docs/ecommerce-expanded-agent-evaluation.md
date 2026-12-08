@@ -76,3 +76,13 @@ Use Node 24 and a new evidence directory. This command performs actual signed-in
 The directory contains the frozen `acceptance-policy.json`, `evaluation-manifest.json`, private scenario definitions and labels, `observations/`, model-visible `observed-packets.json`, per-batch prompts/events/usage, predictions and final `result.json`. Source, packet, policy and scenario hashes identify the inputs. Original blocked or failed runs must remain separate from subsequent runs.
 
 The [earlier validation report](ecommerce-real-agent-validation-2026-11-12.md) preserves the eight-case baseline and real tri-agent rehearsal. They are not pooled with this expanded corpus. [OpenAI's evaluation guidance](https://developers.openai.com/api/docs/guides/evaluation-best-practices) supports defining measurable criteria and expanding representative cases; the numerical thresholds above are this project's engineering choices.
+
+## Checkout mutation evaluation
+
+Run the reviewed website's purchase suite against a clean baseline and three disposable mutations of the checkout SQL. The trials omit the quantity multiplier in the total, subtract one unit per sized line regardless of quantity, and round each line to whole currency units. All three use the unchanged native purchase tests, with a fresh in-memory PostgreSQL database for each run.
+
+```powershell
+npm run evaluate:ecommerce:mutations -- <clean-pinned-website> <new-evidence-directory>
+```
+
+Use Node 24 and the website revision declared in `config/ecommerce-project.json`. The command uses the website lockfile and a temporary local clone. It retains the baseline, each source diff and digest, the relevant test assertion, structured test events, and a count of detected, surviving, and invalid trials. A startup failure, missing check, or failure at the wrong assertion is invalid. The score covers the three specified checkout mutations in a single PostgreSQL connection. Hosted behavior, multi-session concurrency, and agent repair decisions require separate evidence.

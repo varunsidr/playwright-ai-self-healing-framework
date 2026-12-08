@@ -123,6 +123,23 @@ async function showRun(id) {
   }
   if (job.verificationOf)
     detail.append(node('p', `Fresh verification after inspection ${job.verificationOf}`));
+  if (job.provenance?.caseRevision) {
+    const replay = node('button', 'Rerun this revision');
+    replay.disabled = Boolean(active);
+    replay.onclick = () =>
+      startRun('/api/run', job.caseId, null, job.provenance.caseRevision).catch(showError);
+    const revision = document.createElement('details');
+    revision.open = detail.dataset.openRevisionRun === job.id;
+    revision.addEventListener('toggle', () => {
+      if (revision.isConnected) detail.dataset.openRevisionRun = revision.open ? job.id : '';
+    });
+    revision.append(
+      node('summary', 'Source revision'),
+      node('pre', job.provenance.caseRevision),
+      replay,
+    );
+    detail.append(revision);
+  }
   if (job.log) {
     const disclosure = document.createElement('details');
     disclosure.append(node('summary', 'Runner log'), node('pre', job.log));
@@ -164,13 +181,17 @@ function postOptions(body) {
     body: JSON.stringify(body),
   };
 }
-async function startRun(endpoint, caseId, verificationOf) {
+async function startRun(endpoint, caseId, verificationOf, caseRevision) {
   try {
     element('run').disabled = true;
     element('inspect').disabled = true;
     const job = await api(
       endpoint,
-      postOptions({ caseId, ...(verificationOf ? { verificationOf } : {}) }),
+      postOptions({
+        caseId,
+        ...(verificationOf ? { verificationOf } : {}),
+        ...(caseRevision ? { caseRevision } : {}),
+      }),
     );
     selectedRun = job.id;
     element('message').textContent =
