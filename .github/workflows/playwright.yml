@@ -16,7 +16,7 @@ on:
         default: false
 jobs:
   protected-preview:
-    if: ${{ github.event_name == 'workflow_dispatch' && inputs.staging_preview == true && inputs.pin_deployment != true }}
+    if: ${{ github.event_name == 'workflow_dispatch' && inputs.staging_preview == true }}
     permissions:
       contents: read
       deployments: read
