@@ -106,13 +106,21 @@ export const test = base.extend<{
 
 export { expect } from '@playwright/test';
 
+// Several application routes change state even when opened as GET or HEAD.
+const stateChangingPath =
+  /^\/api\/(?:test(?:\/|$)|dev(?:\/|$)|admin\/logout(?:\/|$)|restock-notifications\/unsubscribe(?:\/|$))/i;
+
 /** Abort writes and return the live attempt list so the caller can assert it stays empty. */
 export async function blockEcommerceWrites(context: BrowserContext): Promise<string[]> {
   const attemptedWrites: string[] = [];
   await context.route('**/*', (route) => {
     const request = route.request();
-    if (!['GET', 'HEAD', 'OPTIONS'].includes(request.method())) {
-      attemptedWrites.push(`${request.method()} ${new URL(request.url()).pathname}`);
+    const pathname = new URL(request.url()).pathname;
+    if (
+      !['GET', 'HEAD', 'OPTIONS'].includes(request.method()) ||
+      stateChangingPath.test(pathname)
+    ) {
+      attemptedWrites.push(`${request.method()} ${pathname}`);
       return route.abort();
     }
     return route.continue();

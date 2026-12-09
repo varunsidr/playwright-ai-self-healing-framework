@@ -6,6 +6,24 @@
   "review": "specs/ecommerce/28-local-contract-completion.md",
   "checks": [
     {
+      "id": "LIVE-GROQ-SMOKE",
+      "caseIds": ["TC-AST-002-02"],
+      "runner": "scripts/run-ecommerce-assistant-smoke.js",
+      "scope": "Opt-in pinned Groq client and default model with a fictional INR 1500 tote and empty guest cart. Requires a searchProducts call, correlated fixture output, terminal reply, grounded card and zero cart actions. The live run requires the staged provider key. An offline SDK regression verifies the assertions."
+    },
+    {
+      "id": "LOCAL-COUNTDOWN-COMPONENT",
+      "caseIds": ["TC-CNT-04-CORE"],
+      "runner": "scripts/run-ecommerce-contracts.js",
+      "scope": "Pinned unmounted component with a deterministic clock verifies local-time expiry, unit rendering, zero clamping and interval cleanup. Storefront acceptance excludes the banner."
+    },
+    {
+      "id": "ISOLATED-QA-PERFORMANCE",
+      "caseIds": ["TC-NFR-06-CORE"],
+      "runner": "scripts/run-ecommerce-isolated.js",
+      "scope": "Opt-in performance mode measures initial home content, combined campaign asset bytes, incremental catalog rendering and full admin table rendering with 408 fictional rows and a slow Chromium profile. Provisional QA budgets apply to these local samples. Hosted load, field vitals and admin database reads require separate evidence."
+    },
+    {
       "id": "LOCAL-SUPABASE-CONCURRENCY",
       "caseIds": ["TC-CHK-007-01", "TC-STK-004-02"],
       "runner": "scripts/run-ecommerce-integration.js",

@@ -6,10 +6,13 @@ const runtime = require('./ecommerce-repair/runtime');
 const { nativeEnvironment, tapStats } = require('./run-ecommerce-native');
 const { validateSource, fingerprint, revision } = require('./ecommerce-contracts/source');
 const root = path.resolve(__dirname, '..');
-const inputs = [
+const contractInputs = [
   'src/app/api/checkout/route.ts',
   'src/app/api/reviews/route.ts',
   'src/lib/reviewImages.ts',
+  'src/components/SaleBanner.tsx',
+  'src/lib/categories.ts',
+  'src/lib/productTypes.ts',
   'supabase_schema.sql',
   'supabase_reviews_migration.sql',
   'supabase_security_hardening_migration.sql',
@@ -28,6 +31,14 @@ async function main(args = process.argv.slice(2)) {
   fs.mkdirSync(output, { recursive: true });
   const previousSource = process.env.ECOMMERCE_CONTRACT_SOURCE;
   process.env.ECOMMERCE_CONTRACT_SOURCE = website;
+  const inputs = [
+    ...contractInputs,
+    ...fs
+      .readdirSync(path.join(website, 'src/lib/assistant'))
+      .filter((file) => file.endsWith('.ts'))
+      .sort()
+      .map((file) => `src/lib/assistant/${file}`),
+  ];
   const before = fingerprint(inputs);
   const result = {
     schemaVersion: 1,
@@ -54,7 +65,7 @@ async function main(args = process.argv.slice(2)) {
       { env: { ...nativeEnvironment(), ECOMMERCE_CONTRACT_SOURCE: website } },
     );
     result.sourceInputsUnchanged = JSON.stringify(before) === JSON.stringify(fingerprint(inputs));
-    if (execution.code !== 0) throw new Error('Checkout/review contract tests failed.');
+    if (execution.code !== 0) throw new Error('Local ecommerce contract tests failed.');
     result.stats = tapStats(fs.readFileSync(path.join(output, 'contracts.log'), 'utf8'));
     if (!result.sourceInputsUnchanged)
       throw new Error('Website inputs changed during contract execution.');

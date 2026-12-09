@@ -5,19 +5,27 @@ const path = require('node:path');
 const { createHash } = require('node:crypto');
 const runtime = require('./ecommerce-repair/runtime');
 const { collectChecks, checkOutcome } = require('./build-ecommerce-monitoring');
+const { revision: reviewedRevision } = require('./ecommerce-contracts/source');
 const root = path.resolve(__dirname, '..');
 
 async function main(args = process.argv.slice(2)) {
-  const [websiteArgument, outputArgument] = args;
-  if (!websiteArgument || !outputArgument || args.length !== 2)
+  const [websiteArgument, outputArgument, mode] = args;
+  const performance = mode === '--performance';
+  if (
+    !websiteArgument ||
+    !outputArgument ||
+    (args.length !== 2 && !(args.length === 3 && performance))
+  )
     throw new Error(
-      'Usage: test:ecommerce:isolated -- <clean-Zeouf-checkout> <new-evidence-directory>',
+      'Usage: test:ecommerce:isolated -- <clean-Zeouf-checkout> <new-evidence-directory> [--performance]',
     );
   const source = path.resolve(websiteArgument);
   const output = path.resolve(outputArgument);
   if (fs.existsSync(output))
     throw new Error('Use a new evidence directory; previous results are retained.');
   const revision = runtime.command('git', ['rev-parse', 'HEAD'], source);
+  if (performance && revision !== reviewedRevision)
+    throw new Error('QA performance requires the reviewed Zeouf revision ' + reviewedRevision);
   if (runtime.command('git', ['status', '--porcelain', '--untracked-files=no'], source))
     throw new Error('The Zeouf source checkout must be clean.');
   fs.mkdirSync(output, { recursive: true });
@@ -28,7 +36,7 @@ async function main(args = process.argv.slice(2)) {
     status: 'preparing',
     websiteRevision: revision,
     websiteWorkspace: website,
-    environment: 'isolated-browser-fixture',
+    environment: performance ? 'isolated-qa-performance' : 'isolated-browser-fixture',
   };
   let server;
   try {
@@ -82,11 +90,15 @@ async function main(args = process.argv.slice(2)) {
     const inputs = [
       'playwright.config.ts',
       'fixtures/ecommerce-base.ts',
+      'fixtures/ecommerce-catalog.ts',
       'fixtures/ecommerce-isolated.ts',
       'fixtures/ecommerce-isolated-admin.ts',
       'pages/ecommerce-storefront-page.ts',
       'specs/ecommerce/requirements/case-catalog.json',
       'specs/ecommerce/requirements/check-links.json',
+      ...(performance
+        ? ['performance/ecommerce/qa.config.ts', 'performance/ecommerce/qa.spec.ts']
+        : []),
       ...fs
         .readdirSync(path.join(root, 'tests/ecommerce/isolated'))
         .map((file) => 'tests/ecommerce/isolated/' + file),
@@ -110,8 +122,9 @@ async function main(args = process.argv.slice(2)) {
       [
         path.join(root, 'node_modules/@playwright/test/cli.js'),
         'test',
-        'tests/ecommerce/isolated',
-        '--project=ecommerce-chromium',
+        ...(performance
+          ? ['--config=performance/ecommerce/qa.config.ts']
+          : ['tests/ecommerce/isolated', '--project=ecommerce-chromium']),
         '--workers=1',
         '--retries=0',
       ],
@@ -138,6 +151,21 @@ async function main(args = process.argv.slice(2)) {
       throw new Error('Framework inputs changed during isolated browser execution.');
     result.frameworkInputsUnchanged = true;
     result.reportSha256 = createHash('sha256').update(fs.readFileSync(reportFile)).digest('hex');
+    result.stats = report.stats;
+    if (performance) {
+      if (
+        run.code !== 0 ||
+        report.errors?.length ||
+        report.stats.expected !== 9 ||
+        report.stats.unexpected ||
+        report.stats.flaky ||
+        report.stats.skipped
+      ) {
+        throw new Error('QA performance did not pass all nine samples; inspect results.json.');
+      }
+      result.status = 'passed';
+      return result;
+    }
     const manifest = JSON.parse(
       fs.readFileSync(path.join(root, 'specs/ecommerce/requirements/check-links.json'), 'utf8'),
     );
@@ -145,7 +173,6 @@ async function main(args = process.argv.slice(2)) {
       check.file.startsWith('tests/ecommerce/isolated/'),
     );
     const observed = collectChecks(report.suites);
-    result.stats = report.stats;
     result.expectedChecks = expected.length;
     const ids = observed.flatMap(({ test }) =>
       (test.annotations || [])
@@ -192,7 +219,9 @@ async function main(args = process.argv.slice(2)) {
   } finally {
     if (server) server.stop();
     fs.writeFileSync(path.join(output, 'result.json'), JSON.stringify(result, null, 2) + '\n');
-    console.log('Isolated browser coverage: ' + result.status + '. Evidence: ' + output);
+    console.log(
+      `${performance ? 'QA performance' : 'Isolated browser coverage'}: ${result.status}. Evidence: ${output}`,
+    );
   }
   return result;
 }
