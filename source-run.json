@@ -1,12 +1,12 @@
 {
-  "runId": 48759947062,
+  "runId": 48763818646,
   "runAttempt": 1,
-  "frameworkRevision": "a5536968ffb66f2f90f92692699d1406c70e619c",
+  "frameworkRevision": "c3b7a437bb9fdb8743c5bc1f6af6683f30b55d11",
   "repository": "varunsidr/playwright-ai-self-healing-framework",
   "branch": "main",
   "testConclusion": "success",
-  "workflowUrl": "https://github.com/varunsidr/playwright-ai-self-healing-framework/actions/runs/48759947062",
-  "completedAt": "2026-12-11T10:12:52Z",
+  "workflowUrl": "https://github.com/varunsidr/playwright-ai-self-healing-framework/actions/runs/48763818646",
+  "completedAt": "2026-12-11T10:38:51Z",
   "reports": [
     "reports/demo/index.html",
     "reports/ecommerce/index.html",
