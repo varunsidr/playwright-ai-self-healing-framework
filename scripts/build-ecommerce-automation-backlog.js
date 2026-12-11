@@ -52,7 +52,7 @@ const lines = [
           '.',
         '',
       ]),
-  'The protected Zeouf Preview has public smoke evidence. Hosted acceptance still needs the reviewed deployment baseline, isolated runner inputs and scoped integration results. Isolated browser batches cover product options, checkout/account feedback, account-scoped bags, favorites, reviews, restock, currency, admin UI, stock recovery and analytics with fixture services, plus actual local production denials. Historical shared-cart findings remain in the archived baseline.',
+  'The reviewed catalog includes the protected Zeouf Preview requirements. Hosted acceptance needs isolated runner inputs and scoped integration results. Isolated browser batches cover product options, checkout/account feedback, account-scoped bags, favorites, reviews, restock, currency, admin UI, stock recovery and analytics with fixture services, plus actual local production denials. Historical shared-cart findings remain in the archived baseline.',
   '',
   'Regenerate with `npm run cases:zeouf:backlog`. Execution results and failures are in `test-results/ecommerce-monitoring.md`; this inventory does not infer pass status.',
   '',

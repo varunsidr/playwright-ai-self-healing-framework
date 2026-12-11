@@ -26,6 +26,8 @@ function reviewedAssistant(website) {
     '@supabase/supabase-js',
     '../rateLimit',
     './catalogStore',
+    '@/lib/supabaseConfig',
+    '@/lib/diagnostics',
   ]);
 
   function loadAssistantModule(file) {

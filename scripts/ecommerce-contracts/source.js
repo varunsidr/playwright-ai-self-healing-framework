@@ -59,6 +59,8 @@ function load(file, dependencies = {}, env = environment, { root = source(), glo
     Headers,
     URL,
     AbortController,
+    crypto: globalThis.crypto,
+    performance: globalThis.performance,
     console,
     fetch() {
       throw new Error('Contract tests must never make network requests');
@@ -70,18 +72,27 @@ function load(file, dependencies = {}, env = environment, { root = source(), glo
 }
 
 function handler(file, createClient, options = {}) {
+  const env = { ...environment, ...options.env };
+  const supabaseConfig = load('src/lib/supabaseConfig.ts', {}, env);
   return load(
     file,
     {
       'next/server': { NextResponse: websiteRequire()('next/server').NextResponse },
       '@supabase/supabase-js': { createClient },
+      '@/lib/supabaseConfig': supabaseConfig,
+      '@/lib/supabaseServerConfig': load(
+        'src/lib/supabaseServerConfig.ts',
+        { './supabaseConfig': supabaseConfig },
+        env,
+      ),
+      '@/lib/diagnostics': load('src/lib/diagnostics.ts', {}, env),
       '@/lib/rateLimit': {
         getClientAddress: () => 'contract-fixture',
         isRateLimited: async () => (options.limited === undefined ? false : options.limited),
       },
       '@/lib/reviewImages': load('src/lib/reviewImages.ts'),
     },
-    { ...environment, ...options.env },
+    env,
   );
 }
 

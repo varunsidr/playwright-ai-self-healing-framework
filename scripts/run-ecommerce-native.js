@@ -10,6 +10,7 @@ const path = require('node:path');
 const { createHash } = require('node:crypto');
 const runtime = require('./ecommerce-repair/runtime');
 const { collectChecks, checkOutcome } = require('./build-ecommerce-monitoring');
+const nativeMappings = require('../specs/ecommerce/requirements/non-browser-check-links.json');
 const root = path.resolve(__dirname, '..');
 const revision = require('./ecommerce-project').websiteRevision;
 const hash = (value) => createHash('sha256').update(value).digest('hex');
@@ -182,6 +183,7 @@ async function main(args = process.argv.slice(2)) {
       ['documentation-tests', 'requirements.test.mjs'],
       ['purchase-sql-tests', 'purchase.test.mjs'],
       ['restock-sql-tests', 'restock.test.mjs'],
+      ['staging-harness-tests', 'integration/harness.test.mjs'],
     ]) {
       const stage = await execute(name, process.execPath, [
         '--test',
@@ -205,6 +207,8 @@ async function main(args = process.argv.slice(2)) {
       ['ui', 'playwright.config.ts'],
       ['catalog', 'playwright.catalog.config.ts'],
       ['assistant', 'playwright.assistant.config.ts'],
+      ['quality', 'playwright.quality.config.ts'],
+      ['preview-config', 'playwright.preview.config.ts'],
       ['live', 'playwright.live.config.ts'],
     ]) {
       const env = {
@@ -341,6 +345,11 @@ async function main(args = process.argv.slice(2)) {
         scope:
           'Pinned native assistant suite with injected model, SDK, stock and browser fixtures; scope limited to executed assertions. Live provider, concurrent stock and real intent acceptance remain separate.',
       })),
+      ...nativeMappings.checks
+        .filter((check) => check.websiteRevision === revision)
+        .flatMap(({ id, caseIds, scope, stages }) =>
+          caseIds.map((caseId) => ({ checkId: id, caseId, scope, stages })),
+        ),
     ].map((item) => ({
       ...item,
       outcome: item.stages.every(

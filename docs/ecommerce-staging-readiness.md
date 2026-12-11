@@ -10,7 +10,7 @@ Put the Vercel automation credential in the GitHub `zeouf-staging` environment a
 npm run staging:ecommerce:readiness -- config/ecommerce-staging.preview.json test-results/protected-preview-readiness --preview-probe
 ```
 
-This read-only probe is safe to run while the full readiness inputs are incomplete. The health response identifies the configured catalog project. The dedicated test accounts, run-owned fixtures, cleanup, and controlled inbox retain their own readiness checks.
+This read-only probe is safe to run while the full readiness inputs are incomplete. The health response identifies the configured catalog project. A guarded public browser check on 11 December 2026 observed the production catalog project recorded in the Preview config. Verifying applied staging permissions and database isolation still requires staging evidence. The dedicated test accounts, fixtures, cleanup and controlled inbox have their own readiness checks.
 
 The P1 readiness command now checks a versioned staging configuration, secret references, bound evidence and optional read-only deployment probes. The staging flag records operator confirmation; it cannot prove that a deployment uses a separate database. Hosted acceptance remains unassessed until the real journeys execute.
 

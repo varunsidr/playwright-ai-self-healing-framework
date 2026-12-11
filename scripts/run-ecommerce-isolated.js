@@ -2,11 +2,32 @@
 
 const fs = require('node:fs');
 const path = require('node:path');
-const { createHash } = require('node:crypto');
+const { createHash, randomUUID } = require('node:crypto');
+const { createServer } = require('node:http');
 const runtime = require('./ecommerce-repair/runtime');
 const { collectChecks, checkOutcome } = require('./build-ecommerce-monitoring');
 const { revision: reviewedRevision } = require('./ecommerce-contracts/source');
 const root = path.resolve(__dirname, '..');
+
+async function startFixtureCatalog(products) {
+  const byId = new Map(products.map((product) => [product.id, product]));
+  const catalog = createServer((request, response) => {
+    const url = new URL(request.url, 'http://127.0.0.1');
+    const matches = /^eq\.(.+)$/.exec(url.searchParams.get('id') || '');
+    if (request.method !== 'GET' || url.pathname !== '/rest/v1/products' || !matches) {
+      response.writeHead(404).end();
+      return;
+    }
+    const product = byId.get(matches[1]);
+    response.writeHead(200, { 'Content-Type': 'application/json' });
+    response.end(JSON.stringify(product ? [product] : []));
+  });
+  await new Promise((resolve, reject) => {
+    catalog.once('error', reject);
+    catalog.listen(0, '127.0.0.1', resolve);
+  });
+  return catalog;
+}
 
 async function main(args = process.argv.slice(2)) {
   const [websiteArgument, outputArgument, mode] = args;
@@ -39,6 +60,7 @@ async function main(args = process.argv.slice(2)) {
     environment: performance ? 'isolated-qa-performance' : 'isolated-browser-fixture',
   };
   let server;
+  let catalog;
   try {
     runtime.command('git', ['clone', '--quiet', '--no-hardlinks', source, website], root);
     runtime.command('git', ['checkout', '--quiet', '--detach', revision], website);
@@ -48,16 +70,12 @@ async function main(args = process.argv.slice(2)) {
       .filter((file) => /^\.env(?:\.|$)/.test(file) && file !== '.env.example');
     if (envFiles.length) throw new Error('Isolated checkout contains environment files.');
     const { allProducts } = require(path.join(website, 'scripts/products-data.js'));
-    const products = allProducts.map((product, index) => ({
-      ...product,
-      id: String(product.id ?? index + 1),
-    }));
     const selected = {
-      sized: products.find((product) => product.name === 'Brown Twist Blouse'),
-      soldOut: products.find(
+      sized: allProducts.find((product) => product.name === 'Brown Twist Blouse'),
+      soldOut: allProducts.find(
         (product) => product.image_url === '/demo-products/womens-dress/05.jpg',
       ),
-      unsized: products.find(
+      unsized: allProducts.find(
         (product) =>
           product.category?.startsWith("Women's") &&
           !product.sizes?.length &&
@@ -66,6 +84,9 @@ async function main(args = process.argv.slice(2)) {
     };
     if (Object.values(selected).some((product) => !product))
       throw new Error('Website revision lacks the reviewed fixture products.');
+    for (const [name, product] of Object.entries(selected)) {
+      selected[name] = { ...product, id: randomUUID() };
+    }
     const productsFile = path.join(output, 'products.json');
     fs.writeFileSync(productsFile, JSON.stringify(selected, null, 2) + '\n');
     await runtime.install(website, output, 'website');
@@ -84,8 +105,17 @@ async function main(args = process.argv.slice(2)) {
     result.contracts = JSON.parse(
       fs.readFileSync(path.join(output, 'contracts/result.json'), 'utf8'),
     );
-    await runtime.buildWebsite(website, output, 'website');
-    server = await runtime.startWebsite(website, output, 'website');
+    catalog = await startFixtureCatalog(Object.values(selected));
+    const catalogOrigin = `http://127.0.0.1:${catalog.address().port}`;
+    const websiteEnv = {
+      ...runtime.websiteEnvironment(),
+      APP_ENVIRONMENT: '',
+      VERCEL_ENV: '',
+      // The marker selects the configured-client path. SDK requests resolve to the loopback origin.
+      NEXT_PUBLIC_SUPABASE_URL: catalogOrigin + '/?fixture=supabase.co',
+    };
+    await runtime.buildWebsite(website, output, 'website', websiteEnv);
+    server = await runtime.startWebsite(website, output, 'website', websiteEnv);
     const reportFile = path.join(output, 'results.json');
     const inputs = [
       'playwright.config.ts',
@@ -136,6 +166,7 @@ async function main(args = process.argv.slice(2)) {
           ECOMMERCE_BASE_URL: server.url,
           ECOMMERCE_ISOLATED_FIXTURES: 'true',
           ECOMMERCE_ISOLATED_PRODUCTS_FILE: productsFile,
+          ECOMMERCE_ISOLATED_CATALOG_ORIGIN: catalogOrigin,
           ECOMMERCE_BUILD_REVISION: revision,
           ECOMMERCE_STAGING_CONFIRMED: 'false',
           PW_OUTPUT_DIR: path.join(output, 'artifacts'),
@@ -218,6 +249,7 @@ async function main(args = process.argv.slice(2)) {
     process.exitCode = 1;
   } finally {
     if (server) server.stop();
+    if (catalog) catalog.close();
     fs.writeFileSync(path.join(output, 'result.json'), JSON.stringify(result, null, 2) + '\n');
     console.log(
       `${performance ? 'QA performance' : 'Isolated browser coverage'}: ${result.status}. Evidence: ${output}`,

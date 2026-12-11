@@ -141,7 +141,11 @@ export class EcommerceStorefrontPage {
     this.sizeGuideButton = page.getByRole('button', { name: 'Size Guide' });
     this.sizeGuideHeading = page.getByRole('heading', { name: 'Size Guide' });
     this.sizeGuideChestHeader = page.getByRole('columnheader', { name: 'Chest' });
-    this.sizeGuideCloseButton = page.getByRole('button', { name: 'Close size guide' });
+    this.sizeGuideCloseButton = page
+      .getByRole('dialog')
+      .filter({ has: this.sizeGuideHeading })
+      .getByRole('button', { name: 'Close', exact: true })
+      .or(page.getByRole('button', { name: 'Close size guide', exact: true }));
     this.reviewSubmitButton = page.getByTestId('product-detail-review-submit');
     this.loginPanel = page.getByTestId('navbar-login-panel');
     this.forgotPasswordButton = this.loginPanel.getByRole('button', {
@@ -303,7 +307,7 @@ export class EcommerceStorefrontPage {
     return this.reviewImagePreviews()
       .nth(index)
       .locator('..')
-      .getByRole('button', { name: 'X', exact: true });
+      .getByRole('button', { name: /^(?:Remove review photo \d+|X)$/ });
   }
 
   adminCancelProduct() {

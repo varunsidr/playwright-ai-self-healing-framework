@@ -342,7 +342,7 @@ test('Preview health can verify a newer deployment while the baseline and accept
   const f = fixture(t);
   const preview = require('../config/ecommerce-staging.preview.json');
   f.config.deployment.origin = preview.deployment.origin;
-  f.config.deployment.websiteRevision = preview.deployment.websiteRevision;
+  f.config.deployment.websiteRevision = 'e'.repeat(40);
   f.config.inbox.origin = null;
   f.env.VERCEL_AUTOMATION_BYPASS_SECRET = 'preview-fixture-secret';
   const github = requester(f.config);

@@ -1,16 +1,16 @@
 # Zeouf project status
 
-The reviewed Zeouf catalog has an executable mapping for every case. The protected Preview has separate health and public smoke evidence. Its deployed website revision has a newer requirements snapshot, and hosted acceptance remains pending. See [the staging handoff](https://github.com/varunsidr/Luxury_fashion_ecommerce/blob/08313ffd46d7799b0cd39132e0375d96c6e49d2c/docs/TEST_FRAMEWORK_HANDOFF.md).
+The reviewed Zeouf catalog now matches the protected Preview at `4e1a3acc31c36499efbb3a71100927fa3480fff1`. It adds `OPS-12` through `OPS-18`, refreshes 24 existing requirements and preserves all 140 previous case IDs. Hosted acceptance remains pending. See [the staging handoff](https://github.com/varunsidr/Luxury_fashion_ecommerce/blob/08313ffd46d7799b0cd39132e0375d96c6e49d2c/docs/TEST_FRAMEWORK_HANDOFF.md).
 
 ## Measured coverage
 
 | Measure                                         |  Current value | Interpretation                                                                              |
 | ----------------------------------------------- | -------------: | ------------------------------------------------------------------------------------------- |
-| Reviewed BRD requirements                       |            137 | Website baseline `df94db96826c3226abc77422d2234c7d3db92ea1`.                                |
-| Designed cases                                  |            140 | Every requirement has a case design.                                                        |
-| Cases with some executable coverage             |    **140/140** | Browser, native, local contract, concurrency and opt-in checks.                             |
-| Requirements linked to some executable coverage |    **137/137** | At least one scoped check per reviewed requirement.                                         |
-| Cases with browser check mappings               | 93/140 — 66.4% | Other cases use native/local checks or need an external prerequisite.                       |
+| Reviewed BRD requirements                       |            144 | Website baseline `4e1a3acc31c36499efbb3a71100927fa3480fff1`.                                |
+| Designed cases                                  |            147 | Every requirement has a case design.                                                        |
+| Cases with some executable coverage             |    **147/147** | Browser, native, local contract, concurrency and opt-in checks.                             |
+| Requirements linked to some executable coverage |    **144/144** | At least one scoped check per reviewed requirement.                                         |
+| Cases with browser check mappings               | 93/147 — 63.3% | Other cases use native/local checks or need an external prerequisite.                       |
 | Mapped browser checks                           |            306 | 130 public-safe and 176 isolated; includes two catalog-delay regressions added 30 November. |
 | Local contract checks                           |             68 | Checkout, review, limiter, SQL permissions, countdown and offline assistant smoke.          |
 | Real local Supabase integration checks          |             11 | Auth, permissions, transactions/races, Storage and a local confirmation inbox.              |
@@ -29,11 +29,13 @@ These totals describe the reviewed catalog. Individual branches, opt-in services
 - HTML, JSON, JUnit and Allure outputs, traces and navigation diagnostics; formatting, lint, typecheck and script regression gates.
 - Zeouf-scoped planning/generation/healing profiles, controlled repair evaluation and opt-in proposal/verification tooling. These do not establish general autonomous repair reliability.
 
-Main commit `946c128` passed [Playwright CI](https://github.com/varunsidr/playwright-ai-self-healing-framework/actions/runs/48130634579), [local integration](https://github.com/varunsidr/playwright-ai-self-healing-framework/actions/runs/48130634593), and the [browser matrix](https://github.com/varunsidr/playwright-ai-self-healing-framework/actions/runs/48130634171). The coverage changes in this branch have separate local evidence.
+Coverage PR #6 passed lint, Playwright CI, local integration and the browser matrix before merging. Those workflows used the previous website pin. [Coverage PR](https://github.com/varunsidr/playwright-ai-self-healing-framework/pull/6)
 
 ## Current verification
 
-The current local contract run passed **68/68** checks. The November isolated baseline passed **176/176 browser checks** and **66/66 handler/SQL contracts**, with zero retries/skips/flaky results and unchanged framework inputs. The November local Supabase integration passed **11/11** and cleaned up its own backend. The selected browser/device matrix passed **20/20**. The offline synthetic benchmark classified **14/14** and independently verified **8/8** locator proposals. The workspace browser run, mobile layout and automated desktop/mobile accessibility checks also passed.
+On the Preview source, documentation checks passed with **13/13** tool tests and framework contracts passed **68/68**. The local website checks passed **34/34** purchase/seed tests, **3/3** staging harness tests, **4/4** diagnostics/discovery/health checks, **18/18** keyboard/axe/overflow checks and **3/3** compiled Preview configuration tests. Native GitHub verification also passed. The new case links point to those native stages. [Native verification](https://github.com/varunsidr/playwright-ai-self-healing-framework/actions/runs/48760185204) · [Automation backlog](../specs/ecommerce/automation-backlog.md)
+
+The November isolated baseline passed **176/176 browser checks** and **66/66 handler/SQL contracts**, with zero retries/skips/flaky results and unchanged framework inputs. The November local Supabase integration passed **11/11** and cleaned up its own backend. The selected browser/device matrix passed **20/20**. The offline synthetic benchmark classified **14/14** and independently verified **8/8** locator proposals. The workspace browser run, mobile layout and automated desktop/mobile accessibility checks also passed.
 
 The provisional QA run passed **9/9** Chromium samples on the pinned local artifact. Its worst observations were 1.72 s for home readiness, 2.42 s for the first catalog render, 27.7 ms for click-to-load-more rendering, and 2.44 s for the admin table. The campaign assets totaled 5.53 MiB. Evidence is in `test-results/finish-zeouf-performance-qa-measurement-verified/results.json`. The regular build exited with a Next.js dependency advisory after generating the artifact, so the browser verification ran directly against that artifact on loopback. The build logs and first timing run are retained separately.
 
@@ -55,11 +57,11 @@ Evidence root: `test-results/remaining-coverage-2026-11-09/`. Earlier failures a
 
 The two purchase/stock race cases now have real local concurrency evidence. Full hosted acceptance still requires real deployed auth/ownership/RLS, applied migrations/grants, browser login-to-checkout, persisted checkout/stock, private storage, distributed limiter, scheduler and external provider verification. The local backend tier proves its stated service contracts, not complete hosted acceptance. Main-site tests remain read-only.
 
-Known website quality work includes serious contrast findings in all 15 earlier route/viewport audit observations, further accessibility/screen-reader review, reviewed visual baselines and broader cross-browser journeys. The selected four-project matrix now passes; website contrast findings remain unrepaired.
+The 11 December public strict audit flagged contrast in all **15/15** public route/viewport observations. All 15 responded with HTTP 200 and attempted no writes. The pinned Preview source contains contrast fixes and passed its local axe suite. Hosted verification, manual screen-reader review, visual baselines and broader cross-browser journeys remain open.
 
 ## Next project milestone
 
-The recorded Preview is `4e1a3acc31c36499efbb3a71100927fa3480fff1`. Its traceability snapshot adds `OPS-12` through `OPS-18` and changes 24 existing requirement statements, QA focus entries, priorities or implementation states. Review that revision and its case mappings before using it for full acceptance. The hosted runner needs direct staging PostgreSQL access, confirmed disposable A/B customers, a disposable admin, a controlled inbox adapter, and a reviewed run-owned fixture/cleanup manifest. The framework Preview smoke and the website runner use different input names.
+The recorded Preview matches the reviewed catalog. The 11 December probe verified the nonproduction deployment identity through GitHub; the protected health URL redirected and the Chromium smoke was skipped. The hosted runner needs restored Preview automation access, direct staging PostgreSQL access, confirmed disposable A/B customers, a disposable admin, a controlled inbox adapter, and a reviewed run-owned fixture/cleanup manifest. The framework Preview smoke and the website runner use different input names. See the [redacted readiness workflow](https://github.com/varunsidr/playwright-ai-self-healing-framework/actions/runs/48758263104).
 
 Run the live assistant check with `npm run test:ecommerce:assistant:live -- <clean-reviewed-website> <new-evidence-directory>` once the staging `GROQ_API_KEY` is supplied privately to that process. The check sends one fictional shopping prompt, uses only an in-memory catalog, and records the model, request count and assertion outcomes.
 

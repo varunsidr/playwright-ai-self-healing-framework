@@ -1,5 +1,7 @@
 # Zeouf case and automation status
 
+Current baseline, **11 December 2026**: the reviewed protected Preview revision maps **147/147 cases** and **144/144 requirements** to scoped executable checks. See the [project status](../../../docs/ecommerce-project-status.md) for current evidence, staging readiness and open acceptance work. The dated results below retain their original scopes.
+
 Current increment, **10 November 2026**: real local Supabase concurrency checks bring scoped executable linkage to **137/140 cases (97.9%)**; requirements remain **135/137 (98.5%)**. Verification passed 176 isolated browser checks, 66 handler/SQL contracts, 11 real local integration checks and 20 selected browser/device checks. The offline synthetic benchmark classified 14/14 cases and independently verified eight locator repairs without external-model calls. A local tester workspace supports case browsing, reviewed read-only batches and retained results. See [the improvement report](../../../docs/framework-improvements-2026-11-10.md) for exact scopes, evidence and remaining work. Hosted acceptance, website contrast defects, performance budgets, external-provider smoke and broader roadmap features remain open. New workflows still need a pushed CI run.
 
 ## Previous continuation

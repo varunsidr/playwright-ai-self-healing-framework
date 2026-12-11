@@ -121,6 +121,70 @@
       "caseIds": ["TC-OPS-11-CORE"],
       "evidence": "test-results/scenarios-2026-11-05/audit/result.json",
       "scope": "Native read-only audit collected 15 observations across five routes and three viewports. All HTTP 200, no writes or horizontal overflow; serious color-contrast findings on every page/viewport. Observation collection succeeded; accessibility/performance acceptance has not passed. Mutable deployment revision unknown."
+    },
+    {
+      "id": "PREVIEW-NATIVE-SEEDS",
+      "caseIds": ["TC-OPS-12-CORE", "TC-OPS-010-01", "TC-STK-004-01"],
+      "stages": ["purchase-sql-tests"],
+      "websiteRevision": "4e1a3acc31c36499efbb3a71100927fa3480fff1",
+      "scope": "Disposable SQL verifies seed repeatability, rollback and conservative size repair. Hosted SQL and demo Auth lifecycle remain separate."
+    },
+    {
+      "id": "PREVIEW-NATIVE-CI-STAGES",
+      "caseIds": ["TC-OPS-13-CORE"],
+      "stages": [
+        "documentation-tests",
+        "purchase-sql-tests",
+        "restock-sql-tests",
+        "product-photo-audit",
+        "native-ui",
+        "native-catalog",
+        "native-assistant"
+      ],
+      "websiteRevision": "4e1a3acc31c36499efbb3a71100927fa3480fff1",
+      "scope": "Local entry points for selected website CI stages. Website workflow execution, build and artifact behavior require separate remote evidence."
+    },
+    {
+      "id": "PREVIEW-NATIVE-DIAGNOSTICS",
+      "caseIds": ["TC-OPS-14-CORE"],
+      "stages": ["native-ui"],
+      "websiteRevision": "4e1a3acc31c36499efbb3a71100927fa3480fff1",
+      "scope": "Injected diagnostics test covers bounded allowlisted fields, safe failure details and a throwing sink. Correlation across deployed handlers and worker outcomes remain separate."
+    },
+    {
+      "id": "PREVIEW-NATIVE-DISCOVERY",
+      "caseIds": ["TC-OPS-15-CORE", "TC-OPS-01-CORE", "TC-PDP-009-01"],
+      "stages": ["native-ui"],
+      "websiteRevision": "4e1a3acc31c36499efbb3a71100927fa3480fff1",
+      "scope": "Native discovery/health fixtures cover trusted origin, Preview indexing, escaped structured data, fallback sitemap exclusion and bounded nonsecret health identity."
+    },
+    {
+      "id": "PREVIEW-NATIVE-STAGING-HARNESS",
+      "caseIds": ["TC-OPS-16-CORE"],
+      "stages": ["staging-harness-tests", "purchase-sql-tests"],
+      "websiteRevision": "4e1a3acc31c36499efbb3a71100927fa3480fff1",
+      "scope": "Local runner guard/report checks and isolated SQL checkout helper. Hosted manifest, real services and scoped cleanup still require staging inputs."
+    },
+    {
+      "id": "PREVIEW-NATIVE-RESET-RETIREMENT",
+      "caseIds": ["TC-OPS-002-01"],
+      "stages": ["native-ui"],
+      "websiteRevision": "4e1a3acc31c36499efbb3a71100927fa3480fff1",
+      "scope": "Local admin route regression verifies the retired reset returns 404 in production, 401 on a wrong fixture secret, and 410 with the authorized fixture secret without calling services."
+    },
+    {
+      "id": "PREVIEW-NATIVE-QUALITY",
+      "caseIds": ["TC-OPS-17-CORE", "TC-NFR-005-01", "TC-NFR-05-CORE"],
+      "stages": ["native-quality"],
+      "websiteRevision": "4e1a3acc31c36499efbb3a71100927fa3480fff1",
+      "scope": "Six illustrative storefront views at three widths with keyboard, overflow and axe checks. Hosted data, assistive technology and field performance are outside the fixture scope."
+    },
+    {
+      "id": "PREVIEW-NATIVE-SUPABASE",
+      "caseIds": ["TC-OPS-18-CORE", "TC-OPS-01-CORE"],
+      "stages": ["native-ui", "native-preview-config"],
+      "websiteRevision": "4e1a3acc31c36499efbb3a71100927fa3480fff1",
+      "scope": "Unit and compiled Preview fixtures verify project selection, denied default credential fallback and production image host rejection; no hosted database or provider calls."
     }
   ],
   "manualReviews": [

@@ -6,6 +6,7 @@ import {
 } from '../../../fixtures/ecommerce-browser-cart';
 import {
   customerId,
+  isolatedAuthKey,
   savedBrowserCart,
   secondCustomerId,
   setFictionalSession,
@@ -99,7 +100,8 @@ test('TC-CART-004-01 sign-out and account switching restore only the current acc
   await expect(storefront.loginPanel).toHaveAttribute('data-state', 'closed');
   expect(
     await page.evaluate(
-      () => JSON.parse(localStorage.getItem('sb-supabase-auth-token') || '{}').user?.id,
+      (key) => JSON.parse(localStorage.getItem(key) || '{}').user?.id,
+      isolatedAuthKey(),
     ),
   ).toBe(secondCustomerId);
   await storefront.openCart();

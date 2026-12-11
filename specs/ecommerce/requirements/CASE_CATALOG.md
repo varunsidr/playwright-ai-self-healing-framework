@@ -1,8 +1,8 @@
 # Zeouf requirement-to-case catalog
 
-Source: Zeouf BRD v2.0 and QA guide at website commit df94db96826c3226abc77422d2234c7d3db92ea1.
+Source: Zeouf BRD and QA guide at protected Preview website commit 4e1a3acc31c36499efbb3a71100927fa3480fff1.
 
-This is a **first-pass planning inventory**, not an execution report: 137 requirements map to 140 case records. 67 cases come from the QA guide; 73 are curated additions; 0 are requirement-backed placeholders. Scenarios still need tester review and may need more boundary cases, fixtures and detailed steps. Existing automation is not counted as verified coverage until linked and reviewed.
+This is a **first-pass planning inventory**, not an execution report: 144 requirements map to 147 case records. 67 cases come from the QA guide; 80 are curated additions; 0 are requirement-backed placeholders. Scenarios still need tester review and may need more boundary cases, fixtures and detailed steps. Existing automation is not counted as verified coverage until linked and reviewed.
 
 | Case ID         | Requirements                                                           | Priority   | Environment           | Design          | Automation                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                  |
 | --------------- | ---------------------------------------------------------------------- | ---------- | --------------------- | --------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
@@ -146,6 +146,13 @@ This is a **first-pass planning inventory**, not an execution report: 137 requir
 | TC-AST-12-CORE  | AST-12                                                                 | P1         | website-repository-ci | curated         | Unlinked                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                    |
 | TC-AST-13-CORE  | AST-13                                                                 | P1         | website-repository-ci | curated         | Unlinked                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                    |
 | TC-AST-14-CORE  | AST-14                                                                 | P1         | website-repository-ci | curated         | Unlinked                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                    |
+| TC-OPS-12-CORE  | OPS-12                                                                 | P1         | website-repository-ci | curated         | Unlinked                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                    |
+| TC-OPS-13-CORE  | OPS-13                                                                 | P1         | website-repository-ci | curated         | Unlinked                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                    |
+| TC-OPS-14-CORE  | OPS-14                                                                 | P1         | website-repository-ci | curated         | Unlinked                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                    |
+| TC-OPS-15-CORE  | OPS-15                                                                 | P1         | website-repository-ci | curated         | Unlinked                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                    |
+| TC-OPS-16-CORE  | OPS-16                                                                 | P1         | isolated-staging      | curated         | Unlinked                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                    |
+| TC-OPS-17-CORE  | OPS-17                                                                 | P1         | website-repository-ci | curated         | Unlinked                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                    |
+| TC-OPS-18-CORE  | OPS-18                                                                 | P0         | website-repository-ci | curated         | Unlinked                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                    |
 
 ## Case scenarios
 
@@ -778,7 +785,7 @@ This is a **first-pass planning inventory**, not an execution report: 137 requir
 - Requirements: NAV-07
 - Environment: public-read-only
 - Mode: Current reviewed contract; integration acceptance remains separate
-- Scenario: Given a fresh visitor, when unknown product and subcategory URLs open, then both show not-found; the admin login route omits storefront chrome.
+- Scenario: Verify that missing products and unknown subcategories show not-found, cross-family product IDs produce no product and noindex metadata, and admin login omits storefront chrome.
 - Automation: `tests/ecommerce/not-found-admin-shell.spec.ts` (partial: unknown product and subcategory 404 plus admin chrome absence; route refresh untested)
 
 ### TC-CAT-01-CORE
@@ -1050,7 +1057,7 @@ This is a **first-pass planning inventory**, not an execution report: 137 requir
 - Requirements: STK-03
 - Environment: isolated-staging
 - Mode: Current reviewed contract; integration acceptance remains separate
-- Scenario: Given stock 0, 1, 4 and 5 fixtures, when admin opens stock and dashboard, then rows say Out/Low/Available at boundaries and dashboard low count matches documented sized-product-only baseline.
+- Scenario: Check 0/1/4/5 stock boundaries for sized and unsized products. Dashboard low counts include unsized stock and exclude obsolete sizes; unavailable reads do not report zero.
 - Automation: `tests/ecommerce/isolated/admin-catalog.spec.ts` (Partial: four sized 0/1/4/5 rows show Out/Low/Low/Available and dashboard count/units agree; unsized low-stock semantics and live inventory unverified.)
 
 ### TC-AOR-02-CORE
@@ -1058,7 +1065,7 @@ This is a **first-pass planning inventory**, not an execution report: 137 requir
 - Requirements: AOR-02
 - Environment: isolated-staging
 - Mode: Current reviewed contract; integration acceptance remains separate
-- Scenario: Given orders with distinct IDs, customers and statuses, when admin searches mixed case and filters exact status, then matching rows appear and no orders differs from no matches.
+- Scenario: Verify case-insensitive partial ID/customer searches and all five status filters. Distinguish empty, no matches, loading and read failure; retry and reject stale responses.
 - Automation: `tests/ecommerce/isolated/admin-orders-insights.spec.ts` (Partial: controlled orders support mixed-case customer/order search with exact status, no-match versus empty response; real order ownership/data unverified.)
 
 ### TC-USR-01-CORE
@@ -1082,7 +1089,7 @@ This is a **first-pass planning inventory**, not an execution report: 137 requir
 - Requirements: ANL-02
 - Environment: isolated-staging
 - Mode: Current reviewed contract; integration acceptance remains separate
-- Scenario: Given orders in all five statuses, when admin opens analytics, then each pipeline count and rounded percent matches loaded data; rounded percentages need not sum to 100.
+- Scenario: Verify counts and rounded percentages across five statuses, including an uneven distribution. Held or failed reads show unavailable and older responses cannot overwrite newer data.
 - Automation: `tests/ecommerce/isolated/admin-orders-insights.spec.ts` (Partial: zero/six controlled orders produce exact five-status counts and rounded percentages, including rounding beyond a total of 100; live data unverified.)
 
 ### TC-ANL-03-CORE
@@ -1090,7 +1097,7 @@ This is a **first-pass planning inventory**, not an execution report: 137 requir
 - Requirements: ANL-03
 - Environment: isolated-staging
 - Mode: Current reviewed contract; integration acceptance remains separate
-- Scenario: Given sized/unsized fixture products, when admin opens inventory health, then healthy=max(products-low-out,0) and low/out counts/units use documented stock sources.
+- Scenario: For sized and unsized products, verify healthy=max(products-low-out,0), low/out counts and units from configured stock sources. Held or failed catalog reads show unavailable.
 - Automation: `tests/ecommerce/isolated/admin-orders-insights.spec.ts`, `tests/ecommerce/isolated/analytics-loading.spec.ts` (Partial: controlled pending product response keeps stock units unavailable until loaded; sized/unsized inventory boundaries remain separately covered. Real inventory reconciliation unverified.)
 
 ### TC-ANL-05-CORE
@@ -1098,7 +1105,7 @@ This is a **first-pass planning inventory**, not an execution report: 137 requir
 - Requirements: ANL-05
 - Environment: isolated-staging
 - Mode: Current reviewed contract; integration acceptance remains separate
-- Scenario: Given approved/pending reviews, when admin opens customer signal, then count and one-decimal mean use all loaded reviews and zero when empty; do not call it approved-only sentiment.
+- Scenario: Verify the approved-only review count and one-decimal rating mean; pending reviews are excluded. Distinguish an empty approved set from unavailable data and verify Retry review data.
 - Automation: `tests/ecommerce/isolated/analytics-reviewed.spec.ts`, `tests/ecommerce/isolated/analytics-loading.spec.ts` (Partial: controlled pending review response keeps rating/count unavailable until loaded; reviewed approved-only population boundaries remain separately covered. Real authorized data reconciliation unverified.)
 
 ### TC-SET-01-CORE
@@ -1106,7 +1113,7 @@ This is a **first-pass planning inventory**, not an execution report: 137 requir
 - Requirements: SET-01
 - Environment: isolated-staging
 - Mode: Current reviewed contract; integration acceptance remains separate
-- Scenario: Given admin, when opening Settings, then identity and catalog/category counts appear; database label is static and no save, feature-toggle or live-health behavior is claimed.
+- Scenario: Verify admin identity and catalog/category counts, including loading and failed protected reads. Settings is a read-only summary and its label does not establish connectivity.
 - Automation: `tests/ecommerce/isolated/admin-orders-insights.spec.ts` (Partial: identity, catalog/category counts, static database label and absence of save buttons with controlled reads; no live connection-health claim.)
 
 ### TC-CNT-02-CORE
@@ -1121,8 +1128,8 @@ This is a **first-pass planning inventory**, not an execution report: 137 requir
 
 - Requirements: CNT-03
 - Environment: public-read-only
-- Mode: Current demo-content review; attribution gap G-22 remains
-- Scenario: Check current demo/no-charge/no-shipment/no-support and data/assistant-memory/provider disclosures across home/detail/checkout/history/privacy/terms/footer. Historical fulfillment-copy findings stay archived; remaining attribution/license inconsistency is G-22.
+- Mode: Current demo-content and attribution review; retain previous findings as history
+- Scenario: Review demo limits, fictional details, stored data, approved reviews/private images, assistant page memory and potential provider transmission. Terms identify the repository license without granting reuse.
 - Automation: `tests/ecommerce/footer-content.spec.ts` (Current home/guest-checkout/privacy/terms demo copy slices; historical fulfillment promises corrected in reviewed source. Attribution/license inconsistency remains G-22; assistant/provider/data disclosures still require full review.)
 
 ### TC-CNT-04-CORE
@@ -1138,7 +1145,7 @@ This is a **first-pass planning inventory**, not an execution report: 137 requir
 - Requirements: OPS-01
 - Environment: public-read-only
 - Mode: Current reviewed contract; integration acceptance remains separate
-- Scenario: Given public GET /api/health, when requested, then status is ok and timestamp parses; do not infer database readiness.
+- Scenario: GET /api/health emits ok/time, no-store and bounded nonsecret revision/environment/project identity. Malformed or missing fields become null; verify Preview project selection separately from readiness.
 - Automation: `tests/ecommerce/api/public-api.spec.ts`, `tests/ecommerce/guest-boundaries.spec.ts` (full public health JSON shape and parseable timestamp; no database readiness inference)
 
 ### TC-OPS-05-CORE
@@ -1170,7 +1177,7 @@ This is a **first-pass planning inventory**, not an execution report: 137 requir
 - Requirements: OPS-08
 - Environment: website-repository-ci
 - Mode: Current reviewed contract; integration acceptance remains separate
-- Scenario: Given public HTTP(S) origin, when website test:live runs, then no local server launches, browsing routes work and write attempts fail; attribute results to deployed revision, not auth/order/email acceptance.
+- Scenario: Run the read-only native Chromium smoke against a known deployment. Verify fresh unauthenticated state, populated public pages, blocked writes and blocked state-changing GETs; configured acceptance has a separate runbook.
 - Automation: Unlinked
 
 ### TC-NFR-04-CORE
@@ -1234,7 +1241,7 @@ This is a **first-pass planning inventory**, not an execution report: 137 requir
 - Requirements: OPS-11
 - Environment: website-repository-ci
 - Mode: Current reviewed contract; integration acceptance remains separate
-- Scenario: Inspect read-only storefront audit output and its documented scope without promoting a structural or fixture pass to full acceptance.
+- Scenario: Collect read-only audit output for validated origin/paths at all three widths; check overflow, axe and strict failure behavior. Retain lab data separately from field performance and conformance.
 - Automation: Unlinked
 
 ### TC-AST-11-CORE
@@ -1267,6 +1274,62 @@ This is a **first-pass planning inventory**, not an execution report: 137 requir
 - Environment: website-repository-ci
 - Mode: Current reviewed contract; integration acceptance remains separate
 - Scenario: Use native preference/parser/API and browser fixtures to verify refinements, denominations, exclusions/null removals, family switches, validation, bounded-history retention, clearing/retry and identity/reset cleanup without persistent profiling. Real provider interpretation remains unverified.
+- Automation: Unlinked
+
+### TC-OPS-12-CORE
+
+- Requirements: OPS-12
+- Environment: website-repository-ci
+- Mode: Current reviewed contract; integration acceptance remains separate
+- Scenario: Run isolated SQL seed checks for repeatability, rollback, legacy size repair at zero and unrelated-ID denial. Verify that saved orders and sold stock survive; demo Auth creation has a separate lifecycle.
+- Automation: Unlinked
+
+### TC-OPS-13-CORE
+
+- Requirements: OPS-13
+- Environment: website-repository-ci
+- Mode: Current reviewed contract; integration acceptance remains separate
+- Scenario: Review and execute website pull-request checks for docs, types/lint, SQL, photos, sequential browser suites and build. Verify timeout, fixture-only inputs and retained failure artifacts; use remote results for the exact website commit.
+- Automation: Unlinked
+
+### TC-OPS-14-CORE
+
+- Requirements: OPS-14
+- Environment: website-repository-ci
+- Mode: Current reviewed contract; integration acceptance remains separate
+- Scenario: With local handlers and injected sinks, verify bounded diagnostic fields, correlation IDs, sanitized outcomes and sink failure isolation. Validate replay and worker outcome distinctions without exposing request data.
+- Automation: Unlinked
+
+### TC-OPS-15-CORE
+
+- Requirements: OPS-15
+- Environment: website-repository-ci
+- Mode: Current reviewed contract; integration acceptance remains separate
+- Scenario: Verify trusted canonical URLs, Preview noindex, safe JSON-LD and a bounded sitemap. Failing or unconfigured catalogs omit public product and collection links; fallback products omit indexable product metadata.
+- Automation: Unlinked
+
+### TC-OPS-16-CORE
+
+- Requirements: OPS-16
+- Environment: isolated-staging
+- Mode: Current reviewed contract; integration acceptance remains separate
+- Scenario: Verify exact Preview, project/database, identities, migration and function hashes before writes. Run each approved scenario independently, retain redacted outcomes and verify cleanup using run-owned identifiers.
+- Automation: Unlinked
+
+### TC-OPS-17-CORE
+
+- Requirements: OPS-17
+- Environment: website-repository-ci
+- Mode: Current reviewed contract; integration acceptance remains separate
+- Scenario: Run the six local storefront views at 320, 390 and 1440 pixels for axe, overflow, focus and reduced motion. Verify review controls and size-guide dismissal; retain screenshots and lab observations.
+- Automation: Unlinked
+
+### TC-OPS-18-CORE
+
+- Requirements: OPS-18
+- Environment: website-repository-ci
+- Mode: Current reviewed contract; integration acceptance remains separate
+- Scenario: Compile separate Preview and default configurations. Verify browser and server selection, absence of fallback to default credentials, no client service key, and Preview image host restrictions.
 - Automation: Unlinked
 
 Read `case-catalog.json` for the source acceptance text and QA focus.

@@ -22,7 +22,17 @@ type RecordedCall = {
   files?: string[];
 };
 type Mode = 'success' | 'error' | 'network';
-const fixtureHost = 'supabase.co.catalog-fixture.invalid';
+function catalogFixtureUrl() {
+  const url = new URL(process.env.ECOMMERCE_ISOLATED_CATALOG_ORIGIN || 'http://invalid.invalid');
+  if (!url.port || url.href !== `http://127.0.0.1:${url.port}/`) {
+    throw new Error('The isolated product catalog must use a dedicated loopback origin.');
+  }
+  return url;
+}
+
+export function isolatedAuthKey() {
+  return `sb-${catalogFixtureUrl().hostname.split('.')[0]}-auth-token`;
+}
 export const customerId = browserCartOwnerId;
 export const secondCustomerId = 'bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbbbbb';
 const customer = {
@@ -77,7 +87,7 @@ export type IsolatedShop = {
   orders: unknown[];
 };
 
-/** The runner supplies a fresh local build, fake Supabase host and seeded product identities. */
+/** The runner supplies a fresh local build and a loopback catalog with fictional products. */
 export const test = base.extend<{ shop: IsolatedShop; signedIn: boolean; isolatedSetup: void }>({
   signedIn: [true, { option: true }],
   isolatedSetup: [
@@ -96,6 +106,7 @@ export const test = base.extend<{ shop: IsolatedShop; signedIn: boolean; isolate
     ) {
       throw new Error('Use test:ecommerce:isolated with a disposable Zeouf checkout.');
     }
+    const catalogOrigin = catalogFixtureUrl().origin;
     const products = JSON.parse(
       readFileSync(process.env.ECOMMERCE_ISOLATED_PRODUCTS_FILE, 'utf8'),
     ) as IsolatedShop['products'];
@@ -137,7 +148,7 @@ export const test = base.extend<{ shop: IsolatedShop; signedIn: boolean; isolate
     await context.route('**/*', (route) => {
       const request = route.request();
       if (
-        new URL(request.url()).hostname === fixtureHost ||
+        new URL(request.url()).origin === catalogOrigin ||
         !['GET', 'HEAD', 'OPTIONS'].includes(request.method())
       ) {
         unexpected.push(request.method() + ' ' + new URL(request.url()).pathname);
@@ -147,13 +158,12 @@ export const test = base.extend<{ shop: IsolatedShop; signedIn: boolean; isolate
     });
     await useInrStorefrontRegion(context);
     await context.addInitScript(
-      ({ authenticated, savedSession }) => {
+      ({ authenticated, savedSession, authKey }) => {
         if (sessionStorage.getItem('zeouf-isolated-session-initialized')) return;
         sessionStorage.setItem('zeouf-isolated-session-initialized', '1');
-        if (authenticated)
-          localStorage.setItem('sb-supabase-auth-token', JSON.stringify(savedSession));
+        if (authenticated) localStorage.setItem(authKey, JSON.stringify(savedSession));
       },
-      { authenticated: signedIn, savedSession: session() },
+      { authenticated: signedIn, savedSession: session(), authKey: isolatedAuthKey() },
     );
     const record = (route: Route) => {
       let body: unknown = null;
@@ -193,7 +203,7 @@ export const test = base.extend<{ shop: IsolatedShop; signedIn: boolean; isolate
         body: JSON.stringify(mode === 'error' ? { error: 'Controlled fixture unavailable' } : json),
       });
     };
-    await context.route('https://' + fixtureHost + '/auth/v1/**', async (route) => {
+    await context.route(catalogOrigin + '/auth/v1/**', async (route) => {
       const url = new URL(route.request().url());
       if (url.pathname.endsWith('/user') && route.request().method() === 'GET')
         return route.fulfill(
@@ -245,7 +255,7 @@ export const test = base.extend<{ shop: IsolatedShop; signedIn: boolean; isolate
       }
       return route.fallback();
     });
-    await context.route('https://' + fixtureHost + '/rest/v1/**', async (route) => {
+    await context.route(catalogOrigin + '/rest/v1/**', async (route) => {
       const url = new URL(route.request().url());
       const table = url.pathname.split('/').pop();
       const method = route.request().method();
@@ -364,13 +374,13 @@ export async function setFictionalSession(
   event = 'SIGNED_IN',
 ) {
   await context.pages()[0].evaluate(
-    ({ saved, authEvent }) => {
-      localStorage.setItem('sb-supabase-auth-token', JSON.stringify(saved));
-      const channel = new BroadcastChannel('sb-supabase-auth-token');
+    ({ saved, authEvent, authKey }) => {
+      localStorage.setItem(authKey, JSON.stringify(saved));
+      const channel = new BroadcastChannel(authKey);
       channel.postMessage({ event: authEvent, session: saved });
       channel.close();
     },
-    { saved: session(ownerId), authEvent: event },
+    { saved: session(ownerId), authEvent: event, authKey: isolatedAuthKey() },
   );
 }
 
