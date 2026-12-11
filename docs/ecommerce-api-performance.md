@@ -14,6 +14,22 @@ CI runs Zeouf API smoke, the explicit public-safe browser allowlist and a separa
 
 ## Browser Shopper Experience
 
+### Provisional QA budgets
+
+Run `npm run test:ecommerce:isolated -- <clean-reviewed-website> <new-evidence-directory> --performance` for `TC-NFR-06-CORE`. The runner builds the reviewed checkout, starts it on loopback, and records three fresh Chromium contexts per scenario with one worker and zero retries. The network profile uses 150 ms latency, 1.6 Mb/s download and 0.75 Mb/s upload. Both catalog fixtures use 408 fictional products. Timings start at document navigation unless the measure is an interaction.
+
+| Measure                                                     | Per-sample limit |
+| ----------------------------------------------------------- | ---------------: |
+| Homepage hero heading and poster ready                      |              6 s |
+| Combined file size of both campaign videos and both posters |           16 MiB |
+| Storefront catalog first 24 products ready                  |              8 s |
+| Load 24 more storefront products                            |            1.2 s |
+| Admin table populated from one full catalog response        |            8.5 s |
+
+Each Playwright sample records the measured value and limit in `results.json`. The load-more sample measures from browser click dispatch to 48 rendered cards. Campaign byte weight uses HEAD to measure the full assets. The admin API response is intercepted. Hosted admin database timings, field Core Web Vitals, and capacity acceptance require separate evidence.
+
+### Shopper baseline
+
 Run `npm run perf:ecommerce:baseline`. Chromium measures six read-only shopper states on desktop (1365 × 768) and a mobile viewport (390 × 844), with three fresh browser contexts per state:
 
 | State                | Why it matters                             | Ready signal                                     |

@@ -35,9 +35,13 @@ const fingerprint = (files) =>
   );
 
 /** Execute the actual pinned handler with explicit local dependencies; unknown imports fail. */
-function load(file, dependencies = {}, env = environment) {
-  const compiled = ts.transpileModule(read(file), {
-    compilerOptions: { module: ts.ModuleKind.CommonJS, target: ts.ScriptTarget.ES2022 },
+function load(file, dependencies = {}, env = environment, { root = source(), globals = {} } = {}) {
+  const compiled = ts.transpileModule(fs.readFileSync(path.join(root, file), 'utf8'), {
+    compilerOptions: {
+      module: ts.ModuleKind.CommonJS,
+      target: ts.ScriptTarget.ES2022,
+      jsx: ts.JsxEmit.ReactJSX,
+    },
     fileName: file,
   }).outputText;
   const module = { exports: {} };
@@ -45,6 +49,7 @@ function load(file, dependencies = {}, env = environment) {
     module,
     exports: module.exports,
     require(name) {
+      if (typeof dependencies === 'function') return dependencies(name);
       if (!Object.hasOwn(dependencies, name)) throw new Error('Unmocked contract import: ' + name);
       return dependencies[name];
     },
@@ -53,10 +58,12 @@ function load(file, dependencies = {}, env = environment) {
     Response,
     Headers,
     URL,
+    AbortController,
     console,
     fetch() {
       throw new Error('Contract tests must never make network requests');
     },
+    ...globals,
   });
   new vm.Script(compiled, { filename: file }).runInContext(context, { timeout: 10000 });
   return module.exports;
@@ -87,4 +94,5 @@ module.exports = {
   read,
   fingerprint,
   handler,
+  load,
 };

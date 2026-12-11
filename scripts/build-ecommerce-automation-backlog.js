@@ -41,14 +41,18 @@ const lines = [
   '',
   `Across browser and native/local contract layers, ${automated.size}/${catalog.cases.length} cases (${((automated.size / catalog.cases.length) * 100).toFixed(1)}%) have scoped executable coverage. ${catalog.cases.length - automated.size} have no automation mapping. This is case linkage, not a project-completion or full-acceptance percentage.`,
   '',
-  'Cases without executable mappings: ' +
-    catalog.cases
-      .filter((item) => !automated.has(item.id))
-      .map((item) => '`' + item.id + '`')
-      .join(', ') +
-    '.',
-  '',
-  'No staging environment is available. Mapped checks cover their stated frontend/read-only scopes; full case acceptance remains unassessed. Isolated browser batches cover product options, checkout/account feedback, account-scoped bags, favorites, reviews, restock, currency, admin UI, stock recovery and reviewed analytics with placeholder services, plus actual local production denials. Historical shared-cart findings remain in the archived baseline. A mapped staging case still needs authenticated integration coverage; manual and website CI cases retain their own evidence requirements.',
+  ...(automated.size === catalog.cases.length
+    ? []
+    : [
+        'Cases without executable mappings: ' +
+          catalog.cases
+            .filter((item) => !automated.has(item.id))
+            .map((item) => '`' + item.id + '`')
+            .join(', ') +
+          '.',
+        '',
+      ]),
+  'The protected Zeouf Preview has public smoke evidence. Hosted acceptance still needs the reviewed deployment baseline, isolated runner inputs and scoped integration results. Isolated browser batches cover product options, checkout/account feedback, account-scoped bags, favorites, reviews, restock, currency, admin UI, stock recovery and analytics with fixture services, plus actual local production denials. Historical shared-cart findings remain in the archived baseline.',
   '',
   'Regenerate with `npm run cases:zeouf:backlog`. Execution results and failures are in `test-results/ecommerce-monitoring.md`; this inventory does not infer pass status.',
   '',

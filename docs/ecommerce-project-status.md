@@ -1,26 +1,24 @@
-# Project status — 10 November 2026
+# Zeouf project status
 
-Latest local implementation: [18 November staging readiness](staging-readiness-implementation-2026-11-18.md). It distinguishes tested tooling from unavailable staging and the earlier browser-environment blockers.
-
-The project is a working Zeouf regression framework with requirement-linked tests, real local Supabase integration, an offline repair benchmark, reporting/history, CI and a local case/run/evidence screen. Full hosted acceptance and the broader tester-workspace product are unfinished. Only the main hosted website is available; staging has not been supplied. See [the improvement report](framework-improvements-2026-11-10.md) for delivered capabilities, commands and exact evidence.
+The reviewed Zeouf catalog has an executable mapping for every case. The protected Preview has separate health and public smoke evidence. Its deployed website revision has a newer requirements snapshot, and hosted acceptance remains pending. See [the staging handoff](https://github.com/varunsidr/Luxury_fashion_ecommerce/blob/08313ffd46d7799b0cd39132e0375d96c6e49d2c/docs/TEST_FRAMEWORK_HANDOFF.md).
 
 ## Measured coverage
 
-| Measure                                         |       Current value | Interpretation                                                                      |
-| ----------------------------------------------- | ------------------: | ----------------------------------------------------------------------------------- |
-| Reviewed BRD requirements                       |                 137 | Website baseline `df94db96826c3226abc77422d2234c7d3db92ea1`.                        |
-| Designed cases                                  |                 140 | Every requirement has a case design.                                                |
-| Cases with some executable coverage             | **137/140 — 97.9%** | Browser, native, local contracts and real local concurrency combined.               |
-| Requirements linked to some executable coverage | **135/137 — 98.5%** | At least one scoped check; complete acceptance is not inferred.                     |
-| Cases with browser check mappings               |      93/140 — 66.4% | Other cases use native/local checks or need an external prerequisite.               |
-| Mapped browser checks                           |                 306 | 130 public-safe and 176 isolated; includes two catalog-delay regressions added 30 November. |
-| Checkout/review contract checks                 |                  66 | Actual pinned handlers, limiter tri-state regressions and PostgreSQL permissions.   |
-| Real local Supabase integration checks          |                  11 | Auth, permissions, transactions/races, Storage and a local confirmation inbox.      |
-| Selected browser/device checks                  |                  20 | Five read-only journeys across four browser/device projects.                        |
-| Cases without executable mappings               |                   3 | Provider/budget prerequisites and excluded countdown.                               |
-| Fully accepted hosted cases                     |        Not assessed | No staging integration campaign or release acceptance sign-off.                     |
+| Measure                                         |  Current value | Interpretation                                                                              |
+| ----------------------------------------------- | -------------: | ------------------------------------------------------------------------------------------- |
+| Reviewed BRD requirements                       |            137 | Website baseline `df94db96826c3226abc77422d2234c7d3db92ea1`.                                |
+| Designed cases                                  |            140 | Every requirement has a case design.                                                        |
+| Cases with some executable coverage             |    **140/140** | Browser, native, local contract, concurrency and opt-in checks.                             |
+| Requirements linked to some executable coverage |    **137/137** | At least one scoped check per reviewed requirement.                                         |
+| Cases with browser check mappings               | 93/140 — 66.4% | Other cases use native/local checks or need an external prerequisite.                       |
+| Mapped browser checks                           |            306 | 130 public-safe and 176 isolated; includes two catalog-delay regressions added 30 November. |
+| Local contract checks                           |             68 | Checkout, review, limiter, SQL permissions, countdown and offline assistant smoke.          |
+| Real local Supabase integration checks          |             11 | Auth, permissions, transactions/races, Storage and a local confirmation inbox.              |
+| Selected browser/device checks                  |             20 | Five read-only journeys across four browser/device projects.                                |
+| Cases without executable mappings               |              0 | Opt-in checks retain their execution prerequisites.                                         |
+| Fully accepted hosted cases                     |   Not assessed | No staging integration campaign or release acceptance sign-off.                             |
 
-**97.9% is scoped testcase linkage, not overall project completion or production readiness.** A mapped case can still have unverified branches. There is no defensible single percentage for the full future product without an agreed delivery scope.
+These totals describe the reviewed catalog. Individual branches, opt-in services, and hosted acceptance each require execution evidence.
 
 ## Implemented capabilities
 
@@ -31,13 +29,15 @@ The project is a working Zeouf regression framework with requirement-linked test
 - HTML, JSON, JUnit and Allure outputs, traces and navigation diagnostics; formatting, lint, typecheck and script regression gates.
 - Zeouf-scoped planning/generation/healing profiles, controlled repair evaluation and opt-in proposal/verification tooling. These do not establish general autonomous repair reliability.
 
-The latest pushed revision checked before this work, `574ff9e`, passed [Playwright CI](https://github.com/varunsidr/playwright-ai-self-healing-framework/actions/runs/42509781472), lint and report publication. That confirms the preceding API/cart fixes. This increment remains local until committed and pushed; that earlier green run does not validate new code.
+Main commit `946c128` passed [Playwright CI](https://github.com/varunsidr/playwright-ai-self-healing-framework/actions/runs/48130634579), [local integration](https://github.com/varunsidr/playwright-ai-self-healing-framework/actions/runs/48130634593), and the [browser matrix](https://github.com/varunsidr/playwright-ai-self-healing-framework/actions/runs/48130634171). The coverage changes in this branch have separate local evidence.
 
 ## Current verification
 
-The final isolated runner passed **176/176 browser checks** and **66/66 handler/SQL contracts**, with zero retries/skips/flaky results and unchanged framework inputs. Website installation/lint/typecheck/build passed. Real disposable Supabase integration passed **11/11** and cleaned up its own backend. The selected browser/device matrix passed **20/20**. The offline synthetic benchmark classified **14/14** and independently verified **8/8** locator proposals; it does not measure AI-model accuracy. The local workspace's real browser run, mobile layout and automated desktop/mobile accessibility checks passed. Root dependencies audit clean and Allure generation passed.
+The current local contract run passed **68/68** checks. The November isolated baseline passed **176/176 browser checks** and **66/66 handler/SQL contracts**, with zero retries/skips/flaky results and unchanged framework inputs. The November local Supabase integration passed **11/11** and cleaned up its own backend. The selected browser/device matrix passed **20/20**. The offline synthetic benchmark classified **14/14** and independently verified **8/8** locator proposals. The workspace browser run, mobile layout and automated desktop/mobile accessibility checks also passed.
 
-The latest framework quality gate passed formatting, lint, typecheck, static analysis, mappings and all **61 script regressions**; the new workspace restrictions are included in that gate. Current evidence is under `test-results/framework-completion-2026-11-09/`. New GitHub workflows have not run remotely yet.
+The provisional QA run passed **9/9** Chromium samples on the pinned local artifact. Its worst observations were 1.72 s for home readiness, 2.42 s for the first catalog render, 27.7 ms for click-to-load-more rendering, and 2.44 s for the admin table. The campaign assets totaled 5.53 MiB. Evidence is in `test-results/finish-zeouf-performance-qa-measurement-verified/results.json`. The regular build exited with a Next.js dependency advisory after generating the artifact, so the browser verification ran directly against that artifact on loopback. The build logs and first timing run are retained separately.
+
+The November framework quality gate passed formatting, lint, typecheck, static analysis, mappings and **61 script regressions**. Its evidence is under `test-results/framework-completion-2026-11-09/`.
 
 Historical 9 November native verification passed **267 checks**, including the original 58 contracts. That full native run was not repeated after adding the eight limiter cases. Repeated stages are not additional testcase coverage.
 
@@ -45,13 +45,13 @@ The first isolated run retained 174 passes/two cart-startup failures; readiness 
 
 Evidence root: `test-results/remaining-coverage-2026-11-09/`. Earlier failures and historical reports remain intact. The last complete public browser baseline, dated 5 November, passed 128/128 checks. A later separate accessibility audit still has serious contrast findings; a green automation run is not WCAG acceptance.
 
-## What prevents 100%
+## Execution and acceptance still open
 
-| Case           | Remaining action                                                                                                                       |
-| -------------- | -------------------------------------------------------------------------------------------------------------------------------------- |
-| TC-AST-002-02  | Configure an opt-in real Groq smoke environment; record actual model/tool round trip. Existing assistant tests use injected providers. |
-| TC-CNT-04-CORE | Countdown is not mounted and is excluded from current UI acceptance. Confirm scope before enabling it.                                 |
-| TC-NFR-06-CORE | Agree performance budgets and dataset/device/network/build conditions, then use the existing measurement tools. No current SLA exists. |
+| Case           | Remaining action                                                                                                                                                                      |
+| -------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| TC-AST-002-02  | The offline SDK exchange passed. The live command requires a Groq test key in its process and records a blocked run when the key is absent.                                           |
+| TC-CNT-04-CORE | The component test passed for local expiry, rendering, zero clamping and interval cleanup. Current UI acceptance excludes the unmounted banner.                                       |
+| TC-NFR-06-CORE | The [provisional QA budgets](ecommerce-api-performance.md#provisional-qa-budgets) cover the controlled browser workload. Hosted admin query timings and service capacity remain open. |
 
 The two purchase/stock race cases now have real local concurrency evidence. Full hosted acceptance still requires real deployed auth/ownership/RLS, applied migrations/grants, browser login-to-checkout, persisted checkout/stock, private storage, distributed limiter, scheduler and external provider verification. The local backend tier proves its stated service contracts, not complete hosted acceptance. Main-site tests remain read-only.
 
@@ -59,7 +59,9 @@ Known website quality work includes serious contrast findings in all 15 earlier 
 
 ## Next project milestone
 
-Provide a separate staging deployment and database, disposable customer/admin identities, fixture/reset/cleanup configuration and a controlled inbox. Run the critical integration and concurrency cases there and preserve role/data/no-write evidence. Agree performance budgets and any real-provider smoke configuration separately.
+The recorded Preview is `4e1a3acc31c36499efbb3a71100927fa3480fff1`. Its traceability snapshot adds `OPS-12` through `OPS-18` and changes 24 existing requirement statements, QA focus entries, priorities or implementation states. Review that revision and its case mappings before using it for full acceptance. The hosted runner needs direct staging PostgreSQL access, confirmed disposable A/B customers, a disposable admin, a controlled inbox adapter, and a reviewed run-owned fixture/cleanup manifest. The framework Preview smoke and the website runner use different input names.
+
+Run the live assistant check with `npm run test:ecommerce:assistant:live -- <clean-reviewed-website> <new-evidence-directory>` once the staging `GROQ_API_KEY` is supplied privately to that process. The check sends one fictional shopping prompt, uses only an in-memory catalog, and records the model, request count and assertion outcomes.
 
 The local tester screen now supports case browsing, safe batch runs and retained evidence. The broader roadmap still includes generic application onboarding, visual recording/editing, tester takeover/resume, immutable editable test revisions and independently measured AI repair reliability. See [future enhancements](../roadmap/FUTURE_ENHANCEMENTS.md). These remain separate from the delivered local interface.
 
