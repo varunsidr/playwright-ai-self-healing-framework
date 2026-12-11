@@ -57,7 +57,7 @@ The [browser/service-boundary continuation](../specs/ecommerce/26-remaining-brow
 
 Run `npm run test:ecommerce:isolated -- <clean-Zeouf-checkout> <new-evidence-directory>`. The runner copies the exact source commit into a short temporary path, rejects environment files, builds with placeholder services, starts a fresh loopback server and runs one attempt per check. It records source identity, framework-input hashes, raw JSON/HTML, local request-contract attachments and a result summary. Tests fail on an unhandled write/fixture-service request, missing mapping, changed protected inputs, skip, retry or failed check. Ordinary public runs exclude these specs; mapping discovery includes them without executing them.
 
-CI checks out reviewed website commit `df94db96826c3226abc77422d2234c7d3db92ea1` with credentials persistence disabled and runs this batch separately from public regressions. Its report joins public reports during monitoring. Update the pin through a reviewed source/test change; it does not track the deployed website automatically. Public and isolated reports have distinct origins/environment labels and must share the same case/manifest hashes to combine.
+CI reads the reviewed website revision from `config/ecommerce-project.json`, checks out that revision with credentials persistence disabled and runs this batch separately from public regressions. Its report joins public reports during monitoring. Update the pin through a reviewed source/test change. Public and isolated reports have distinct origins/environment labels and must share the same case/manifest hashes to combine.
 
 ## Evidence semantics
 

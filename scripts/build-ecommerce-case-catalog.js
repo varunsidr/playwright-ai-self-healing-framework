@@ -28,7 +28,7 @@ for (const document of baseline.documents) {
     path.basename(document.file) !== document.file ||
     !document.url.includes('/blob/' + baseline.sourceRevision + '/docs/') ||
     createHash('sha256')
-      .update(fs.readFileSync(path.join(inputDir, document.file)))
+      .update(fs.readFileSync(path.join(inputDir, document.file), 'utf8').replace(/\r\n/g, '\n'))
       .digest('hex') !== document.sha256
   )
     throw new Error('Requirements snapshot differs from reviewed source: ' + document.file);

@@ -69,7 +69,7 @@ test('default adapter preserves Zeouf source, scope, inventory and reviewed publ
   assert.equal(config.sourceRevision, legacy.websiteRevision);
   assert.equal(config.origin, legacy.publicOrigin);
   assert.deepEqual(config.execution.publicSafeFiles, require('../run-ecommerce-read-only').files);
-  assert.equal(report.cases, 140);
+  assert.equal(report.cases, 147);
   assert.equal(report.checks, 306);
   assert.equal(report.agentSupport, 'zeouf-scoped');
   assert.equal(report.executionAuthorized, false);
