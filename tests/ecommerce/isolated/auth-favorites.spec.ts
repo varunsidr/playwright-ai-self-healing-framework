@@ -1,4 +1,4 @@
-import { test } from '../../../fixtures/ecommerce-isolated';
+import { isolatedAuthKey, test } from '../../../fixtures/ecommerce-isolated';
 import { expect } from '../../../fixtures/ecommerce-base';
 
 test.describe(
@@ -82,7 +82,7 @@ test.describe(
       await expect(storefront.visibleText('Invalid login credentials')).toBeVisible();
       await expect(storefront.loginPanel).toHaveAttribute('data-state', 'open');
       await expect(storefront.loginEmail).toHaveValue('browser-fixture@example.invalid');
-      expect(await page.evaluate(() => localStorage.getItem('sb-supabase-auth-token'))).toBeNull();
+      expect(await page.evaluate((key) => localStorage.getItem(key), isolatedAuthKey())).toBeNull();
       shop.loginFailure = false;
       await storefront.loginSubmit.click();
       await expect(storefront.loginPanel).toHaveAttribute('data-state', 'closed');
@@ -91,7 +91,8 @@ test.describe(
       await expect(storefront.checkoutSignInMessage).toHaveCount(0);
       expect(
         await page.evaluate(
-          () => JSON.parse(localStorage.getItem('sb-supabase-auth-token') || '{}').user?.id,
+          (key) => JSON.parse(localStorage.getItem(key) || '{}').user?.id,
+          isolatedAuthKey(),
         ),
       ).toBe('aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa');
     });

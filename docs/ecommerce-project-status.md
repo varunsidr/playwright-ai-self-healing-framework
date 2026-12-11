@@ -33,7 +33,7 @@ Coverage PR #6 passed lint, Playwright CI, local integration and the browser mat
 
 ## Current verification
 
-On the Preview source, documentation checks passed with **13/13** tool tests and framework contracts passed **68/68**. The local website checks passed **34/34** purchase/seed tests, **3/3** staging harness tests, **4/4** diagnostics/discovery/health checks, **18/18** keyboard/axe/overflow checks and **3/3** compiled Preview configuration tests. The new case links point to those native stages. See the generated [automation backlog](../specs/ecommerce/automation-backlog.md) for their scope.
+On the Preview source, documentation checks passed with **13/13** tool tests and framework contracts passed **68/68**. The local website checks passed **34/34** purchase/seed tests, **3/3** staging harness tests, **4/4** diagnostics/discovery/health checks, **18/18** keyboard/axe/overflow checks and **3/3** compiled Preview configuration tests. Native GitHub verification also passed. The new case links point to those native stages. [Native verification](https://github.com/varunsidr/playwright-ai-self-healing-framework/actions/runs/48760185204) · [Automation backlog](../specs/ecommerce/automation-backlog.md)
 
 The November isolated baseline passed **176/176 browser checks** and **66/66 handler/SQL contracts**, with zero retries/skips/flaky results and unchanged framework inputs. The November local Supabase integration passed **11/11** and cleaned up its own backend. The selected browser/device matrix passed **20/20**. The offline synthetic benchmark classified **14/14** and independently verified **8/8** locator proposals. The workspace browser run, mobile layout and automated desktop/mobile accessibility checks also passed.
 

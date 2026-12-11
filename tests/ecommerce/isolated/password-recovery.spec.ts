@@ -1,5 +1,5 @@
 import { expect } from '../../../fixtures/ecommerce-base';
-import { test } from '../../../fixtures/ecommerce-isolated';
+import { isolatedAuthKey, test } from '../../../fixtures/ecommerce-isolated';
 
 test.describe('Zeouf isolated password recovery', () => {
   test('TC-AUTH-05-CORE mismatched passwords make no provider update', async ({
@@ -44,7 +44,7 @@ test.describe('Zeouf isolated password recovery', () => {
       code_challenge_method: null,
     });
     expect(shop.calls.filter((call) => call.path === '/auth/v1/logout')).toHaveLength(1);
-    expect(await page.evaluate(() => localStorage.getItem('sb-supabase-auth-token'))).toBeNull();
+    expect(await page.evaluate((key) => localStorage.getItem(key), isolatedAuthKey())).toBeNull();
   });
 
   test('TC-AUTH-05-CORE saved password with failed logout asks the customer to sign out', async ({
